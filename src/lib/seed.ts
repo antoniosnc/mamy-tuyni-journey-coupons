@@ -1,0 +1,131 @@
+import n1 from "@/assets/negocio1.jpg.asset.json";
+import n2 from "@/assets/negocio2.jpg.asset.json";
+import n3 from "@/assets/negocio3.jpg.asset.json";
+import { addDays, aplicarPago, buildSchedule, creditCode, dueDates, findRate, TODAY, type Clasificacion, type ProductoId } from "./finance";
+import type { Cliente, Credito, Db, EstadoCredito, Pago, Producto } from "./types";
+
+const rangos = (a: number, b: number, c: number) => [
+  { min: 1000, max: 5000, tea: a },
+  { min: 5000.01, max: 15000, tea: b },
+  { min: 15000.01, max: 30000, tea: c },
+];
+
+export const productosSeed: Producto[] = [
+  { id: "diario", nombre: "Diario", periodo: 1, minCuotas: 10, maxCuotas: 60, tasaMora: 0.005, comision: 0.01, rangos: rangos(0.5, 0.75, 0.85) },
+  { id: "semanal", nombre: "Semanal", periodo: 7, minCuotas: 4, maxCuotas: 26, tasaMora: 0.004, comision: 0.01, rangos: rangos(0.65, 0.75, 0.85) },
+  { id: "quincenal", nombre: "Quincenal", periodo: 15, minCuotas: 2, maxCuotas: 12, tasaMora: 0.003, comision: 0.01, rangos: rangos(0.7, 0.85, 0.6) },
+];
+
+const fotos = [n1.url, n2.url, n3.url];
+
+type C = [string, string, string, string, string, string, string, Clasificacion];
+const clientesRaw: C[] = [
+  ["45678912", "Huamán Quispe", "Rosa Elena", "1985-03-14", "987654321", "Jr. Las Begonias 245, San Juan de Lurigancho", "Frente al mercado Santa Rosa", "Bodega", "normal"],
+  ["41237856", "Mamani Condori", "Julio César", "1979-07-02", "956123478", "Av. Próceres 1120, SJL", "Al costado de la farmacia", "Puesto de frutas", "normal"],
+  ["47851236", "Flores Rojas", "Carmen Lucía", "1990-11-23", "945781236", "Calle Los Pinos 88, Comas", "Cerca al colegio 2050", "Taller de costura", "potencial"],
+  ["43219876", "Torres Vargas", "Miguel Ángel", "1982-01-30", "912345678", "Mz. B Lt. 12, Villa El Salvador", "Paradero 5", "Venta de menú", "normal"],
+  ["46543210", "Ccori Huanca", "Luz Marina", "1988-06-17", "934567812", "Jr. Huáscar 432, Independencia", "Detrás de la iglesia", "Venta de ropa", "perdida"],
+  ["42345671", "Ramos Salazar", "José Luis", "1975-09-05", "978123456", "Av. Túpac Amaru 3010, Carabayllo", "Grifo Primax", "Ferretería", "normal"],
+  ["48765432", "Chávez Paredes", "Ana María", "1993-12-11", "965432187", "Calle Sol 17, Ate", "Losa deportiva", "Peluquería", "potencial"],
+  ["44112233", "Quispe Apaza", "Pedro Pablo", "1980-04-08", "923456781", "Jr. Ayacucho 560, Cercado", "Mercado Central", "Venta de abarrotes", "normal"],
+  ["45667788", "Gutiérrez Soto", "Elena Patricia", "1987-08-19", "998877665", "Av. Universitaria 2201, Los Olivos", "Frente a Plaza Norte", "Juguería", "perdida"],
+  ["40998877", "Espinoza Lara", "Raúl Alberto", "1972-02-26", "987001122", "Mz. K Lt. 4, Puente Piedra", "Cruce con Panamericana", "Mototaxi", "normal"],
+  ["47332211", "Vílchez Cruz", "Sofía Isabel", "1995-05-03", "955667788", "Calle Las Flores 330, SMP", "Parque Zonal", "Venta de golosinas", "potencial"],
+  ["43556677", "Paucar Ticona", "Hugo Martín", "1984-10-15", "944332211", "Jr. Junín 77, Rímac", "Puente Trujillo", "Zapatería", "normal"],
+];
+
+const clientes: Cliente[] = clientesRaw.map((r, i) => ({
+  id: `cl${i + 1}`,
+  dni: r[0], apellidos: r[1], nombres: r[2], nacimiento: r[3], celular: r[4], direccion: r[5], referencia: r[6], negocio: r[7],
+  clasificacion: r[8],
+  fotoDni: null,
+  fotoNegocio: fotos[i % 3] ?? null,
+  lat: -12.0 - (i * 0.013) % 0.12,
+  lng: -77.0 - (i * 0.017) % 0.09,
+  referencias: [
+    { nombre: "Familiar " + r[1].split(" ")[0], celular: "9" + r[4].slice(1, 8) + "0", relacion: "Hermano(a)" },
+  ],
+  claveCambiada: false,
+}));
+
+type K = [number, ProductoId, number, number, string, string | null, EstadoCredito, number];
+// cliente, producto, monto, cuotas, desembolso, recuperador, estado, cuotas pagadas
+const creditosRaw: K[] = [
+  [0, "diario", 5000, 20, "2026-11-28", "r1", "vigente", 2],
+  [1, "diario", 3000, 30, "2026-11-10", "r1", "vigente", 18],
+  [2, "semanal", 8000, 12, "2026-09-15", "r1", "vigente", 7],
+  [3, "quincenal", 12000, 8, "2026-08-01", "r2", "vigente", 7],
+  [4, "diario", 2000, 40, "2026-10-10", "r1", "vigente", 15],
+  [5, "semanal", 18000, 20, "2026-10-01", "r2", "vigente", 8],
+  [7, "quincenal", 6000, 6, "2026-10-20", null, "vigente", 2],
+  [8, "diario", 4000, 30, "2026-10-25", "r2", "vigente", 10],
+  [9, "semanal", 5000, 8, "2026-07-01", "r1", "cancelado", 8],
+  [11, "diario", 2500, 20, "2026-08-10", "r2", "cancelado", 20],
+  [0, "diario", 3000, 20, "2026-10-01", "r1", "renovado", 20],
+  [10, "diario", 2000, 20, "2026-12-01", "r1", "por_aprobar", 0],
+  [9, "quincenal", 10000, 6, "2026-12-02", "r2", "por_aprobar", 0],
+  [11, "semanal", 4000, 8, "2026-12-03", "r2", "aprobado", 0],
+  [2, "diario", 20000, 30, "2026-11-30", "r1", "rechazado", 0],
+];
+
+function build(): Db {
+  const creditos: Credito[] = [];
+  const pagos: Pago[] = [];
+  creditosRaw.slice(0, 15).forEach((k, idx) => {
+    const [ci, pid, monto, n, des, rec, estado, pagadas] = k;
+    const p = productosSeed.find((x) => x.id === pid)!;
+    const tea = findRate(p.rangos, monto)?.tea ?? 0.5;
+    let cuotas = buildSchedule(monto, tea, des, dueDates(des, n, p.periodo, "todos", []));
+    const id = creditCode(idx + 1);
+    for (let j = 0; j < pagadas && j < cuotas.length; j++) {
+      const c = cuotas[j]!;
+      const res = aplicarPago(cuotas, c.cuota - c.pagado, 0, c.fecha);
+      cuotas = res.cuotas;
+      pagos.push({
+        id: `pg${pagos.length + 1}`, creditoId: id, recuperadorId: rec, fecha: c.fecha, hora: "10:" + String(10 + (j % 40)).padStart(2, "0"),
+        monto: c.cuota, mora: 0, interes: res.aplicaciones.reduce((s, a) => s + a.interes, 0), metodo: "efectivo", voucher: null,
+        estado: "aplicado", aplicaciones: res.aplicaciones, cierreId: c.fecha < TODAY ? "historico" : null,
+      });
+    }
+    creditos.push({
+      id, clienteId: `cl${ci + 1}`, producto: pid, monto, tea, nCuotas: n, modalidad: "todos", desembolso: des,
+      recuperadorId: rec, estado, creado: addDays(des, -1), propuestoPor: estado === "por_aprobar" ? rec : null,
+      desembolsado: !["por_aprobar", "aprobado", "rechazado"].includes(estado), cuotas,
+      historial: rec ? [{ fecha: addDays(des, -1), de: null, a: rec, motivo: "Asignación inicial" }] : [],
+      ...(estado === "rechazado" ? { motivoRechazo: "Excede capacidad de pago" } : {}),
+    });
+  });
+  // Pagos por validar (voucher) y un pago en efectivo hoy
+  pagos.push(
+    { id: "pgv1", creditoId: "CR000000004", recuperadorId: "r2", fecha: TODAY, hora: "09:20", monto: 1580, mora: 0, interes: 0, metodo: "voucher", voucher: "yape", estado: "por_validar", aplicaciones: [], cierreId: null },
+    { id: "pgv2", creditoId: "CR000000008", recuperadorId: "r2", fecha: TODAY, hora: "11:05", monto: 410, mora: 0, interes: 0, metodo: "voucher", voucher: "bcp", estado: "por_validar", aplicaciones: [], cierreId: null },
+  );
+  return {
+    version: 1,
+    negocio: { nombre: "MamyTuyni", telefono: "01 456 7890", logo: null },
+    productos: productosSeed,
+    feriados: [
+      { fecha: "2026-12-08", nombre: "Inmaculada Concepción" },
+      { fecha: "2026-12-09", nombre: "Batalla de Ayacucho" },
+      { fecha: "2026-12-25", nombre: "Navidad" },
+      { fecha: "2027-01-01", nombre: "Año Nuevo" },
+    ],
+    recuperadores: [
+      { id: "r1", nombre: "Juan Pérez", celular: "987111222", usuario: "jperez", activo: true },
+      { id: "r2", nombre: "María Quispe", celular: "987333444", usuario: "mquispe", activo: true },
+    ],
+    clientes,
+    creditos,
+    pagos,
+    cierres: [
+      { id: "ci1", recuperadorId: "r1", fecha: "2026-11-29", sistema: 1240.5, entregado: 1240.5, estado: "confirmado" },
+      { id: "ci2", recuperadorId: "r2", fecha: "2026-11-29", sistema: 980, entregado: 950, estado: "confirmado" },
+      { id: "ci3", recuperadorId: "r1", fecha: "2026-11-30", sistema: 1315.2, entregado: 1300, estado: "abierto" },
+    ],
+    seq: 15,
+  };
+}
+
+export function seedDb(): Db {
+  return build();
+}

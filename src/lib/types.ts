@@ -1,0 +1,124 @@
+import type { Clasificacion, Cuota, Modalidad, ProductoId, Rango } from "./finance";
+
+export type Rol = "prestamista" | "recuperador" | "cliente";
+export type EstadoCredito = "por_aprobar" | "aprobado" | "vigente" | "cancelado" | "renovado" | "rechazado";
+
+export interface Producto {
+  id: ProductoId;
+  nombre: string;
+  periodo: number;
+  minCuotas: number;
+  maxCuotas: number;
+  tasaMora: number; // diaria, decimal
+  comision: number; // decimal sobre el monto
+  rangos: Rango[];
+}
+
+export interface Recuperador {
+  id: string;
+  nombre: string;
+  celular: string;
+  usuario: string;
+  activo: boolean;
+}
+
+export interface Referencia {
+  nombre: string;
+  celular: string;
+  relacion: string;
+}
+
+export interface Cliente {
+  id: string;
+  dni: string;
+  apellidos: string;
+  nombres: string;
+  nacimiento: string;
+  celular: string;
+  direccion: string;
+  referencia: string;
+  negocio: string;
+  fotoDni: string | null;
+  fotoNegocio: string | null;
+  lat: number;
+  lng: number;
+  referencias: Referencia[];
+  clasificacion: Clasificacion;
+  claveCambiada: boolean;
+}
+
+export interface CambioRecuperador {
+  fecha: string;
+  de: string | null;
+  a: string;
+  motivo: string;
+}
+
+export interface Credito {
+  id: string; // CR000000001
+  clienteId: string;
+  producto: ProductoId;
+  monto: number;
+  tea: number;
+  nCuotas: number;
+  modalidad: Modalidad;
+  desembolso: string;
+  recuperadorId: string | null;
+  estado: EstadoCredito;
+  creado: string;
+  propuestoPor: string | null;
+  motivoRechazo?: string;
+  desembolsado: boolean;
+  cuotas: Cuota[];
+  historial: CambioRecuperador[];
+}
+
+export interface Pago {
+  id: string;
+  creditoId: string;
+  recuperadorId: string | null;
+  fecha: string;
+  hora: string;
+  monto: number;
+  mora: number;
+  interes: number;
+  metodo: "efectivo" | "voucher";
+  voucher: string | null;
+  estado: "aplicado" | "por_validar" | "rechazado";
+  motivoRechazo?: string;
+  aplicaciones: { n: number; monto: number; interes: number }[];
+  cierreId: string | null;
+}
+
+export interface Cierre {
+  id: string;
+  recuperadorId: string;
+  fecha: string;
+  sistema: number;
+  entregado: number;
+  estado: "abierto" | "confirmado";
+}
+
+export interface Negocio {
+  nombre: string;
+  telefono: string;
+  logo: string | null;
+}
+
+export interface Db {
+  version: number;
+  negocio: Negocio;
+  productos: Producto[];
+  feriados: { fecha: string; nombre: string }[];
+  recuperadores: Recuperador[];
+  clientes: Cliente[];
+  creditos: Credito[];
+  pagos: Pago[];
+  cierres: Cierre[];
+  seq: number;
+}
+
+export interface Sesion {
+  rol: Rol;
+  id: string; // recuperadorId o clienteId; "admin" para prestamista
+}

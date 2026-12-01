@@ -10,33 +10,159 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CRouteImport } from './routes/c'
+import { Route as CambiarClaveRouteImport } from './routes/cambiar-clave'
+import { Route as PRouteImport } from './routes/p'
+import { Route as RRouteImport } from './routes/r'
+import { Route as PIndexRouteImport } from './routes/p.index'
+import { Route as PNuevoCreditoRouteImport } from './routes/p.nuevo-credito'
+import { Route as PClientesIndexRouteImport } from './routes/p.clientes.index'
+import { Route as PClientesIdRouteImport } from './routes/p.clientes.$id'
+import { Route as PCreditosIndexRouteImport } from './routes/p.creditos.index'
+import { Route as PCreditosIdRouteImport } from './routes/p.creditos.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CRoute = CRouteImport.update({
+  id: '/c',
+  path: '/c',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CambiarClaveRoute = CambiarClaveRouteImport.update({
+  id: '/cambiar-clave',
+  path: '/cambiar-clave',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PRoute = PRouteImport.update({
+  id: '/p',
+  path: '/p',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RRoute = RRouteImport.update({
+  id: '/r',
+  path: '/r',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PIndexRoute = PIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PRoute,
+} as any)
+const PNuevoCreditoRoute = PNuevoCreditoRouteImport.update({
+  id: '/nuevo-credito',
+  path: '/nuevo-credito',
+  getParentRoute: () => PRoute,
+} as any)
+const PClientesIndexRoute = PClientesIndexRouteImport.update({
+  id: '/clientes/',
+  path: '/clientes/',
+  getParentRoute: () => PRoute,
+} as any)
+const PClientesIdRoute = PClientesIdRouteImport.update({
+  id: '/clientes/$id',
+  path: '/clientes/$id',
+  getParentRoute: () => PRoute,
+} as any)
+const PCreditosIndexRoute = PCreditosIndexRouteImport.update({
+  id: '/creditos/',
+  path: '/creditos/',
+  getParentRoute: () => PRoute,
+} as any)
+const PCreditosIdRoute = PCreditosIdRouteImport.update({
+  id: '/creditos/$id',
+  path: '/creditos/$id',
+  getParentRoute: () => PRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/c': typeof CRoute
+  '/cambiar-clave': typeof CambiarClaveRoute
+  '/p': typeof PRouteWithChildren
+  '/r': typeof RRoute
+  '/p/nuevo-credito': typeof PNuevoCreditoRoute
+  '/p/': typeof PIndexRoute
+  '/p/clientes/$id': typeof PClientesIdRoute
+  '/p/creditos/$id': typeof PCreditosIdRoute
+  '/p/clientes/': typeof PClientesIndexRoute
+  '/p/creditos/': typeof PCreditosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/c': typeof CRoute
+  '/cambiar-clave': typeof CambiarClaveRoute
+  '/r': typeof RRoute
+  '/p/nuevo-credito': typeof PNuevoCreditoRoute
+  '/p': typeof PIndexRoute
+  '/p/clientes/$id': typeof PClientesIdRoute
+  '/p/creditos/$id': typeof PCreditosIdRoute
+  '/p/clientes': typeof PClientesIndexRoute
+  '/p/creditos': typeof PCreditosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/c': typeof CRoute
+  '/cambiar-clave': typeof CambiarClaveRoute
+  '/p': typeof PRouteWithChildren
+  '/r': typeof RRoute
+  '/p/nuevo-credito': typeof PNuevoCreditoRoute
+  '/p/': typeof PIndexRoute
+  '/p/clientes/$id': typeof PClientesIdRoute
+  '/p/creditos/$id': typeof PCreditosIdRoute
+  '/p/clientes/': typeof PClientesIndexRoute
+  '/p/creditos/': typeof PCreditosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/c'
+    | '/cambiar-clave'
+    | '/p'
+    | '/r'
+    | '/p/nuevo-credito'
+    | '/p/'
+    | '/p/clientes/$id'
+    | '/p/creditos/$id'
+    | '/p/clientes/'
+    | '/p/creditos/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/c'
+    | '/cambiar-clave'
+    | '/r'
+    | '/p/nuevo-credito'
+    | '/p'
+    | '/p/clientes/$id'
+    | '/p/creditos/$id'
+    | '/p/clientes'
+    | '/p/creditos'
+  id:
+    | '__root__'
+    | '/'
+    | '/c'
+    | '/cambiar-clave'
+    | '/p'
+    | '/r'
+    | '/p/nuevo-credito'
+    | '/p/'
+    | '/p/clientes/$id'
+    | '/p/creditos/$id'
+    | '/p/clientes/'
+    | '/p/creditos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CRoute: typeof CRoute
+  CambiarClaveRoute: typeof CambiarClaveRoute
+  PRoute: typeof PRouteWithChildren
+  RRoute: typeof RRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +174,105 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/c': {
+      id: '/c'
+      path: '/c'
+      fullPath: '/c'
+      preLoaderRoute: typeof CRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cambiar-clave': {
+      id: '/cambiar-clave'
+      path: '/cambiar-clave'
+      fullPath: '/cambiar-clave'
+      preLoaderRoute: typeof CambiarClaveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p': {
+      id: '/p'
+      path: '/p'
+      fullPath: '/p'
+      preLoaderRoute: typeof PRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/r': {
+      id: '/r'
+      path: '/r'
+      fullPath: '/r'
+      preLoaderRoute: typeof RRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/': {
+      id: '/p/'
+      path: '/'
+      fullPath: '/p/'
+      preLoaderRoute: typeof PIndexRouteImport
+      parentRoute: typeof PRoute
+    }
+    '/p/nuevo-credito': {
+      id: '/p/nuevo-credito'
+      path: '/nuevo-credito'
+      fullPath: '/p/nuevo-credito'
+      preLoaderRoute: typeof PNuevoCreditoRouteImport
+      parentRoute: typeof PRoute
+    }
+    '/p/clientes/': {
+      id: '/p/clientes/'
+      path: '/clientes'
+      fullPath: '/p/clientes/'
+      preLoaderRoute: typeof PClientesIndexRouteImport
+      parentRoute: typeof PRoute
+    }
+    '/p/clientes/$id': {
+      id: '/p/clientes/$id'
+      path: '/clientes/$id'
+      fullPath: '/p/clientes/$id'
+      preLoaderRoute: typeof PClientesIdRouteImport
+      parentRoute: typeof PRoute
+    }
+    '/p/creditos/': {
+      id: '/p/creditos/'
+      path: '/creditos'
+      fullPath: '/p/creditos/'
+      preLoaderRoute: typeof PCreditosIndexRouteImport
+      parentRoute: typeof PRoute
+    }
+    '/p/creditos/$id': {
+      id: '/p/creditos/$id'
+      path: '/creditos/$id'
+      fullPath: '/p/creditos/$id'
+      preLoaderRoute: typeof PCreditosIdRouteImport
+      parentRoute: typeof PRoute
+    }
   }
 }
 
+interface PRouteChildren {
+  PNuevoCreditoRoute: typeof PNuevoCreditoRoute
+  PIndexRoute: typeof PIndexRoute
+  PClientesIdRoute: typeof PClientesIdRoute
+  PCreditosIdRoute: typeof PCreditosIdRoute
+  PClientesIndexRoute: typeof PClientesIndexRoute
+  PCreditosIndexRoute: typeof PCreditosIndexRoute
+}
+
+const PRouteChildren: PRouteChildren = {
+  PNuevoCreditoRoute: PNuevoCreditoRoute,
+  PIndexRoute: PIndexRoute,
+  PClientesIdRoute: PClientesIdRoute,
+  PCreditosIdRoute: PCreditosIdRoute,
+  PClientesIndexRoute: PClientesIndexRoute,
+  PCreditosIndexRoute: PCreditosIndexRoute,
+}
+
+const PRouteWithChildren = PRoute._addFileChildren(PRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CRoute: CRoute,
+  CambiarClaveRoute: CambiarClaveRoute,
+  PRoute: PRouteWithChildren,
+  RRoute: RRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

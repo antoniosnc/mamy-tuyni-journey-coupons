@@ -1,0 +1,135 @@
+import { aplicarPago, buildSchedule, creditCode, deudaFecha, diasAtraso, dueDates, round2, saldoCredito, TODAY, type Modalidad, type ProductoId } from "./finance";
+import { getDb, update } from "./store";
+import type { Cliente, Credito, Db, Pago } from "./types";
+
+export const nombreCliente = (c: Cliente | undefined) => (c ? `${c.apellidos}, ${c.nombres}` : "—");
+export const producto = (db: Db, id: ProductoId) => db.productos.find((p) => p.id === id)!;
+export const nombreRec = (db: Db, id: string | null) => (id ? db.recuperadores.find((r) => r.id === id)?.nombre ?? "—" : "Sin asignar");
+
+export function infoCredito(db: Db, c: Credito) {
+  const p = producto(db, c.producto);
+  const deuda = deudaFecha(c.cuotas, p.tasaMora);
+  return { p, deuda, saldo: saldoCredito(c.cuotas), atraso: diasAtraso(c.cuotas), proxima: c.cuotas.find((q) => q.cuota - q.pagado > 0.001) ?? null };
+}
+
+export function hora() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+export interface NuevoCredito {
+  clienteId: string;
+  producto: ProductoId;
+  monto: number;
+  tea: number;
+  nCuotas: number;
+  modalidad: Modalidad;
+  recuperadorId: string;
+  desembolso: string;
+}
+
+export function previewSchedule(db: Db, n: Omit<NuevoCredito, "clienteId" | "recuperadorId">) {
+  const p = producto(db, n.producto);
+  return buildSchedule(n.monto, n.tea, n.desembolso, dueDates(n.desembolso, n.nCuotas, p.periodo, n.modalidad, db.feriados.map((f) => f.fecha)));
+}
+
+export function crearCredito(n: NuevoCredito, propuestoPor: string | null): string {
+  const db = getDb();
+  const id = creditCode(db.seq + 1);
+  const cuotas = previewSchedule(db, n);
+  update((d) => {
+    d.seq += 1;
+    d.creditos.unshift({
+      id, ...n, estado: propuestoPor ? "por_aprobar" : "aprobado", creado: TODAY, propuestoPor, desembolsado: false, cuotas,
+      historial: [{ fecha: TODAY, de: null, a: n.recuperadorId, motivo: "Asignación inicial" }],
+    });
+  });
+  return id;
+}
+
+function mutCredito(id: string, fn: (c: Credito, d: Db) => void) {
+  update((d) => {
+    const c = d.creditos.find((x) => x.id === id);
+    if (c) fn(c, d);
+  });
+}
+
+export const aprobar = (id: string, rec: string) =>
+  mutCredito(id, (c) => {
+    if (c.recuperadorId !== rec) c.historial.push({ fecha: TODAY, de: c.recuperadorId, a: rec, motivo: "Confirmado al aprobar" });
+    c.recuperadorId = rec;
+    c.estado = "aprobado";
+  });
+export const rechazar = (id: string, motivo: string) => mutCredito(id, (c) => { c.estado = "rechazado"; c.motivoRechazo = motivo; });
+export const desembolsar = (id: string) => mutCredito(id, (c) => { c.estado = "vigente"; c.desembolsado = true; });
+export const cancelarCredito = (id: string) => mutCredito(id, (c) => { c.estado = "cancelado"; });
+
+export function renovar(id: string): string {
+  const db = getDb();
+  const c = db.creditos.find((x) => x.id === id)!;
+  mutCredito(id, (x) => { x.estado = "renovado"; });
+  return crearCredito({ clienteId: c.clienteId, producto: c.producto, monto: c.monto, tea: c.tea, nCuotas: c.nCuotas, modalidad: c.modalidad, recuperadorId: c.recuperadorId ?? "r1", desembolso: TODAY }, null);
+}
+
+export function asignar(ids: string[], rec: string, motivo: string) {
+  update((d) => {
+    for (const c of d.creditos) {
+      if (!ids.includes(c.id) || c.recuperadorId === rec) continue;
+      c.historial.push({ fecha: TODAY, de: c.recuperadorId, a: rec, motivo });
+      c.recuperadorId = rec;
+    }
+  });
+}
+
+function aplicar(d: Db, pago: Pago) {
+  const c = d.creditos.find((x) => x.id === pago.creditoId)!;
+  const p = d.productos.find((x) => x.id === c.producto)!;
+  const r = aplicarPago(c.cuotas, pago.monto, p.tasaMora);
+  c.cuotas = r.cuotas;
+  pago.mora = r.moraPagada;
+  pago.aplicaciones = r.aplicaciones;
+  pago.interes = round2(r.aplicaciones.reduce((s, a) => s + a.interes, 0));
+  if (saldoCredito(c.cuotas) <= 0) c.estado = "cancelado";
+}
+
+export function registrarPago(creditoId: string, monto: number, metodo: "efectivo" | "voucher", voucher: string | null, recId: string): string {
+  const id = `pg${Date.now()}`;
+  update((d) => {
+    const pago: Pago = { id, creditoId, recuperadorId: recId, fecha: TODAY, hora: hora(), monto: round2(monto), mora: 0, interes: 0, metodo, voucher, estado: metodo === "efectivo" ? "aplicado" : "por_validar", aplicaciones: [], cierreId: null };
+    if (metodo === "efectivo") aplicar(d, pago);
+    d.pagos.unshift(pago);
+  });
+  return id;
+}
+
+export function validarVoucher(id: string) {
+  update((d) => {
+    const p = d.pagos.find((x) => x.id === id);
+    if (!p) return;
+    p.estado = "aplicado";
+    aplicar(d, p);
+  });
+}
+export const rechazarVoucher = (id: string, motivo: string) =>
+  update((d) => { const p = d.pagos.find((x) => x.id === id); if (p) { p.estado = "rechazado"; p.motivoRechazo = motivo; } });
+
+export function cerrarCaja(recId: string, entregado: number) {
+  update((d) => {
+    const pagos = d.pagos.filter((p) => p.recuperadorId === recId && p.fecha === TODAY && p.metodo === "efectivo" && p.estado === "aplicado" && !p.cierreId);
+    const id = `ci${Date.now()}`;
+    const sistema = round2(pagos.reduce((s, p) => s + p.monto, 0));
+    pagos.forEach((p) => (p.cierreId = id));
+    d.cierres.unshift({ id, recuperadorId: recId, fecha: TODAY, sistema, entregado: round2(entregado), estado: "abierto" });
+  });
+}
+export const confirmarCierre = (id: string) => update((d) => { const c = d.cierres.find((x) => x.id === id); if (c) c.estado = "confirmado"; });
+
+export function deudaRecuperador(db: Db, recId: string) {
+  return round2(db.cierres.filter((c) => c.recuperadorId === recId && c.estado === "confirmado").reduce((s, c) => s + Math.max(0, c.sistema - c.entregado), 0));
+}
+
+export function registrarCliente(c: Omit<Cliente, "id" | "claveCambiada" | "clasificacion">): string {
+  const id = `cl${Date.now()}`;
+  update((d) => { d.clientes.unshift({ ...c, id, clasificacion: "normal", claveCambiada: false }); });
+  return id;
+}
