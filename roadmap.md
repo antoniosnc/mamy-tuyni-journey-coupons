@@ -12,3 +12,4 @@
 - [x] Mantenimiento completo de clientes (lista, formulario por secciones, ficha, activar/desactivar, acceso al portal).
 - [x] Perfiles adicionales: búsqueda, asignación, retiro, fechas e historial con validaciones.
 - [x] Impedir la recuperación de créditos propios y verificar los flujos en escritorio y celular.
+- [x] Paginación común en todos los listados, Top 10 en el panel y datos de prueba ampliados (35 clientes, 50 créditos).

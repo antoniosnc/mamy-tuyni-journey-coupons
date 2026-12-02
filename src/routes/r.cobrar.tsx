@@ -20,7 +20,7 @@ export const Route = createFileRoute("/r/cobrar")({
 function Cobrar() {
   const db = useDb(); const s = useSesion(); const nav = useNavigate(); const search = Route.useSearch();
   const [id, setId] = useState(search.credito ?? ""); const [monto, setMonto] = useState(""); const [metodo, setMetodo] = useState<"efectivo" | "voucher">("efectivo"); const [foto, setFoto] = useState<string | null>(null); const [confirm, setConfirm] = useState(false);
-  const creditos = db.creditos.filter((c) => c.recuperadorId === s?.id && c.estado === "vigente");
+  const creditos = db.creditos.filter((c) => c.recuperadorId === s?.id && c.estado === "vigente").map((c) => ({ c, a: infoCredito(db, c).atraso })).sort((x, y) => y.a - x.a).map((x) => x.c);
   const c = creditos.find((c) => c.id === id); const info = c ? infoCredito(db, c) : null;
   const limite = info ? info.saldo + info.deuda.mora : 0;
   const valido = !!c && Number(monto) > 0 && Number(monto) <= limite && (metodo === "efectivo" || !!foto);

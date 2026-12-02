@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Paginacion, usePaginacion } from "@/components/paginacion";
 import { ArrowLeft, Pencil, Plus, Power, Save, X, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,7 @@ export function ProductosMantenimiento() {
     setAviso(editando ? AVISO : "");
     setDraft(null);
   };
+  const { visibles, props } = usePaginacion(db.productos.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, "es")));
   if (draft)
     return (
       <form
@@ -312,7 +314,7 @@ export function ProductosMantenimiento() {
             </tr>
           </thead>
           <tbody className="divide-y">
-            {db.productos.map((p) => (
+            {visibles.map((p) => (
               <tr key={p.id} className="hover:bg-muted/30">
                 <td className="p-3 font-semibold">{p.nombre}</td>
                 <td className="p-3">{p.periodo}</td>
@@ -356,6 +358,7 @@ export function ProductosMantenimiento() {
           </tbody>
         </table>
       </div>
+      <Paginacion {...props} />
     </div>
   );
 }

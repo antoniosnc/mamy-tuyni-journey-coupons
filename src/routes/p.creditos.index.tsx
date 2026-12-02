@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Empty, ESTADOS, EstadoBadge, estadoLabel, Money, PageHeader } from "@/components/bits";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Paginacion, SinResultados, usePaginacion } from "@/components/paginacion";
 import { useDb } from "@/lib/store";
 import { infoCredito, nombreCliente, nombreRec } from "@/lib/actions";
 import { pageHead } from "@/lib/head";
@@ -16,7 +17,8 @@ function Creditos() {
   const db = useDb();
   const [estado, setEstado] = useState("todos");
   const [rec, setRec] = useState("todos");
-  const lista = db.creditos.filter((c) => (estado === "todos" || c.estado === estado) && (rec === "todos" || (rec === "none" ? !c.recuperadorId : c.recuperadorId === rec)));
+  const lista = db.creditos.filter((c) => (estado === "todos" || c.estado === estado) && (rec === "todos" || (rec === "none" ? !c.recuperadorId : c.recuperadorId === rec))).sort((a, b) => b.creado.localeCompare(a.creado) || b.id.localeCompare(a.id));
+  const { visibles, props } = usePaginacion(lista, `${estado}|${rec}`);
   return (
     <>
       <PageHeader title="Créditos" sub={`${lista.length} de ${db.creditos.length}`} />
@@ -30,9 +32,9 @@ function Creditos() {
           <SelectContent><SelectItem value="todos">Todos los recuperadores</SelectItem>{db.recuperadores.map((r) => <SelectItem key={r.id} value={r.id}>{r.nombre}</SelectItem>)}<SelectItem value="none">Sin asignar</SelectItem></SelectContent>
         </Select>
       </div>
-      {lista.length === 0 ? <Empty text="Sin créditos con estos filtros" /> : (
+      {lista.length === 0 ? (estado !== "todos" || rec !== "todos" ? <SinResultados onLimpiar={() => { setEstado("todos"); setRec("todos"); }} /> : <Empty text="Sin créditos con estos filtros" />) : (<>
         <div className="divide-y overflow-hidden rounded-xl border bg-card">
-          {lista.map((c) => {
+          {visibles.map((c) => {
             const i = infoCredito(db, c);
             return (
               <Link key={c.id} to="/p/creditos/$id" params={{ id: c.id }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4 hover:bg-muted/50">
@@ -46,6 +48,7 @@ function Creditos() {
             );
           })}
         </div>
+        <Paginacion {...props} /></>
       )}
     </>
   );

@@ -5,7 +5,7 @@ import { sincronizarUsuarios } from "./usuarios";
 import { normalizarClientes } from "./clientes";
 import type { Db, Sesion } from "./types";
 
-const KEY = "mamytuyni-db-v1";
+const KEY = "mamytuyni-db-v2";
 const SKEY = "mamytuyni-sesion";
 
 interface State {

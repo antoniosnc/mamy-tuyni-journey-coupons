@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Paginacion, SinResultados, usePaginacion } from "@/components/paginacion";
 import { ArrowLeft, CheckCircle2, Copy, KeyRound, MessageCircle, Pencil, Plus, Power, Save, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -85,6 +86,10 @@ export function UsuariosConfig({ dni, ver }: { dni?: string | undefined; ver?: s
     </>
   );
 
+  const t = q.trim().toLowerCase();
+  const lista = db.usuarios.filter((u) => (filtro === "todos" || u.perfiles.includes(filtro)) && (!t || `${u.nombre} ${u.usuario} ${u.dni}`.toLowerCase().includes(t))).reverse();
+  const limpiar = () => { setQ(""); setFiltro("todos"); };
+  const { visibles, props } = usePaginacion(lista, `${q}|${filtro}`);
   if (draft)
     return (
       <form noValidate onSubmit={(e) => { e.preventDefault(); guardar(); }} className="space-y-6">
@@ -141,8 +146,6 @@ export function UsuariosConfig({ dni, ver }: { dni?: string | undefined; ver?: s
       </form>
     );
 
-  const t = q.trim().toLowerCase();
-  const lista = db.usuarios.filter((u) => (filtro === "todos" || u.perfiles.includes(filtro)) && (!t || `${u.nombre} ${u.usuario} ${u.dni}`.toLowerCase().includes(t)));
   const acciones = (u: Usuario, columna = false) => (
     <div className={cn("flex gap-1", columna ? "flex-col items-start whitespace-nowrap" : "flex-wrap")}>
       <Button variant="outline" size="sm" aria-label={`Editar ${u.usuario}`} onClick={() => abrir(u)}><Pencil /> Editar</Button>
@@ -176,7 +179,7 @@ export function UsuariosConfig({ dni, ver }: { dni?: string | undefined; ver?: s
             <tr>{["Nombre, usuario y DNI", "Perfil principal", "Perfiles adicionales", "Celular", "Último acceso", "Estado", "Acciones"].map((s) => <th className="p-3" key={s}>{s}</th>)}</tr>
           </thead>
           <tbody className="divide-y">
-            {lista.map((u) => (
+            {visibles.map((u) => (
               <tr key={u.id} className={cn("hover:bg-muted/30", !u.activo && "text-muted-foreground opacity-60", ver === u.id && "bg-primary/10")}>
                 <td className="p-3"><p className="font-semibold">{u.nombre}</p><p className="text-xs text-muted-foreground">{u.usuario} · DNI {u.dni || "—"}</p></td>
                 <td className="p-3">{u.perfiles[0] && <Badge>{PERFIL_LABEL[u.perfiles[0]]}</Badge>}</td>
@@ -189,10 +192,9 @@ export function UsuariosConfig({ dni, ver }: { dni?: string | undefined; ver?: s
             ))}
           </tbody>
         </table>
-        {!lista.length && <p className="p-4 text-sm text-muted-foreground">No hay usuarios con ese filtro.</p>}
       </div>
       <div className="space-y-3 md:hidden">
-        {lista.map((u) => (
+        {visibles.map((u) => (
           <div key={u.id} className={cn("rounded-lg border bg-card p-4", !u.activo && "opacity-60", ver === u.id && "border-primary")}>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
               <div className="min-w-0"><p className="truncate font-semibold">{u.nombre}</p><p className="truncate text-xs text-muted-foreground">{u.usuario} · DNI {u.dni || "—"}</p></div>
@@ -203,8 +205,8 @@ export function UsuariosConfig({ dni, ver }: { dni?: string | undefined; ver?: s
             <div className="mt-3">{acciones(u)}</div>
           </div>
         ))}
-        {!lista.length && <p className="text-sm text-muted-foreground">No hay usuarios con ese filtro.</p>}
       </div>
+      {lista.length ? <Paginacion {...props} /> : <SinResultados onLimpiar={limpiar} />}
       {dialogos}
     </div>
   );

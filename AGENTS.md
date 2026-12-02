@@ -45,3 +45,4 @@ use the editor.
 - Users tab mirrors the Products maintenance UI; account rules (create/edit, principal profile = perfiles[0], deactivate/profile-change blocks, temp passwords) live in guardarUsuario/bloqueoEstado/restablecerClave in src/lib/usuarios.ts and are tested. The user's active flag drives the linked collector's active flag in sincronizarUsuarios.
 - Additional profile mutations use pure user helpers with dated assignment/removal events; unknown legacy assignment dates stay unknown instead of being invented.
 - Credit creation, approval, disbursement, renewal and bulk assignment share a DNI-based ownership guard so removing portal access cannot permit self-collection.
+- Every list uses usePaginacion/Paginacion/SinResultados from src/components/paginacion.tsx (10 per page, "Ver más" on mobile, filter key resets to page 1); paging math lives in src/lib/paginacion.ts and is tested. Daily route, schedules, cuponera and exports are never paginated.

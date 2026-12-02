@@ -39,6 +39,16 @@ const clientesRaw: C[] = [
   ["46112233", "Quispe Salas", "María", "1988-06-12", "987333444", "Jr. Tacna 410, Cercado de Lima", "Frente a la iglesia", "Venta de abarrotes", "normal"],
 ];
 
+// Clientes adicionales generados de forma determinista para probar la paginación.
+const APE = ["Rojas", "Mendoza", "Castillo", "Vargas", "Silva", "Herrera", "Medina", "Aguilar", "Cárdenas", "Navarro", "Ponce", "Salinas"];
+const NOM = ["Lucía", "Carlos", "Gloria", "Fernando", "Milagros", "Óscar", "Diana", "Walter", "Yolanda", "Marco", "Karina", "Álvaro"];
+const NEG = ["Bodega", "Venta de pollos", "Librería", "Lavandería", "Cevichería", "Panadería", "Taller mecánico", "Venta de celulares"];
+const DIST = ["SJL", "Comas", "Ate", "Los Olivos", "Villa El Salvador", "Carabayllo", "SMP", "Independencia"];
+for (let j = 0; j < 22; j++) {
+  const ap = `${APE[j % 12]} ${APE[(j * 5 + 3) % 12]}`;
+  clientesRaw.push([String(48100000 + j * 7919), ap, `${NOM[(j * 7) % 12]} ${NOM[(j + 4) % 12]}`, `19${70 + (j % 25)}-0${1 + (j % 9)}-1${j % 9}`, `9${String(51234567 + j * 123457).slice(0, 8)}`, `Jr. Comercio ${100 + j * 13}, ${DIST[j % 8]}`, "Cerca al paradero", NEG[j % 8] ?? "Bodega", "normal"]);
+}
+
 const clientes: Cliente[] = clientesRaw.map((r, i) => ({
   id: `cl${i + 1}`,
   dni: r[0], apellidos: r[1], nombres: r[2], nacimiento: r[3], celular: r[4], direccion: r[5], referencia: r[6], negocio: r[7],
@@ -46,7 +56,7 @@ const clientes: Cliente[] = clientesRaw.map((r, i) => ({
   fotoDni: dniSvg("ANVERSO", r[1].toUpperCase(), r[2].toUpperCase()),
   fotoDniReverso: dniSvg("REVERSO", `DNI ${r[0]}`, r[5].slice(0, 30)),
   activo: true,
-  registradoPor: i === 6 || i === 10 ? "r1" : null,
+  registradoPor: i === 6 || i === 10 ? "r1" : i > 12 && i % 4 === 0 ? (i % 8 === 0 ? "r1" : "r2") : null,
   fotoNegocio: fotos[i % 3] ?? null,
   lat: -12.0 - (i * 0.013) % 0.12,
   lng: -77.0 - (i * 0.017) % 0.09,
@@ -75,17 +85,26 @@ const creditosRaw: K[] = [
   [11, "semanal", 4000, 8, "2026-12-03", "r2", "aprobado", 0],
   [2, "diario", 20000, 30, "2026-11-30", "r1", "rechazado", 0],
 ];
+// 35 créditos adicionales; cuotas pagadas negativas = cuotas vencidas menos ese atraso.
+const PRODS: [ProductoId, number, number][] = [["diario", 30, 2500], ["semanal", 12, 6000], ["quincenal", 8, 9000], ["diario", 45, 4000], ["semanal", 20, 16000]];
+const LAG = [0, 1, 0, 2, 4, 0, 1, 6, 0, 3];
+for (let j = 0; j < 35; j++) {
+  const [pid, n, base] = PRODS[j % 5] ?? ["diario", 30, 2500];
+  const cancelado = j % 9 === 8;
+  creditosRaw.push([13 + (j % 22), pid, base + (j % 7) * 500, n, addDays(TODAY, cancelado ? -(n * (pid === "diario" ? 1 : pid === "semanal" ? 7 : 15) + 20) : -(5 + ((j * 23) % Math.floor(n * (pid === "diario" ? 1 : pid === "semanal" ? 7 : 15) * 0.8)))), j % 2 ? "r2" : "r1", cancelado ? "cancelado" : "vigente", cancelado ? n : -(LAG[j % 10] ?? 0)]);
+}
 
 function build(): Db {
   const creditos: Credito[] = [];
   const pagos: Pago[] = [];
-  creditosRaw.slice(0, 15).forEach((k, idx) => {
-    const [ci, pid, monto, n, des, rec, estado, pagadas] = k;
+  creditosRaw.forEach((k, idx) => {
+    const [ci, pid, monto, n, des, rec, estado] = k; let pagadas = k[7];
     const p = productosSeed.find((x) => x.id === pid);
     if (!p) return;
     const tea = findRate(p.rangos, monto)?.tea ?? 0.5;
     let cuotas = buildSchedule(monto, tea, des, dueDates(des, n, p.periodo, "todos", []));
     const id = creditCode(idx + 1);
+    if (pagadas < 0 || (pagadas === 0 && estado === "vigente" && idx >= 15)) pagadas = Math.max(0, cuotas.filter((c) => c.fecha < TODAY).length + pagadas);
     for (let j = 0; j < pagadas && j < cuotas.length; j++) {
       const c = cuotas[j];
       if (!c) continue;
@@ -141,7 +160,7 @@ function build(): Db {
       usr({ id: "u-r2", usuario: "mquispe", nombre: "María Quispe", dni: "46112233", celular: "987333444", perfiles: ["recuperador", "cliente"], recuperadorId: "r2", clienteId: "cl13", ultimoAcceso: "2026-12-02T07:50" }),
       usr({ id: "u-r3", usuario: "lrojas", nombre: "Luis Rojas", dni: "42000003", celular: "987555666", activo: false, perfiles: ["recuperador"], recuperadorId: "r3" }),
     ],
-    seq: 15,
+    seq: creditos.length,
   };
 }
 

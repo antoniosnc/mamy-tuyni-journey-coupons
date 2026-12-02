@@ -148,7 +148,7 @@ describe("condiciones del crédito", () => {
     expect(() => crearCredito(entrada, null)).toThrow();
     expect(() => renovar("CR000000001")).toThrow();
     expect(getDb().creditos[0]?.estado).toBe("vigente");
-    expect(getDb().creditos.length).toBe(15);
+    expect(getDb().creditos.length).toBe(50);
   });
   it("ediciones solo aplican a créditos nuevos, incluidas mora, comisión, TEA y cronograma", () => {
     const original = getDb().creditos[0];

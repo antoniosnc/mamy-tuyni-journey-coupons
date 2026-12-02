@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Paginacion, usePaginacion } from "@/components/paginacion";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, Lock, Search, UserMinus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -22,17 +23,18 @@ export function PerfilesConfig() {
   const [elegido, setElegido] = useState("");
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
+  const roles = usePaginacion(ROLES.slice().sort((a, b) => PERFIL_LABEL[a].localeCompare(PERFIL_LABEL[b], "es")));
 
   if (!abierto) return (
-    <div className="grid gap-3 md:grid-cols-3">
-      {ROLES.map((r) => (
+    <><div className="grid gap-3 md:grid-cols-3">
+      {roles.visibles.map((r) => (
         <Button variant="choice" className="h-auto" key={r} onClick={() => { setAbierto(r); setError(""); }}>
           <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="font-bold">{PERFIL_LABEL[r]}</h3><Badge variant="secondary"><Lock className="size-3" /> Perfil del sistema</Badge></div>
           <p className="mt-1 text-sm text-muted-foreground">{PERMISOS[r].descripcion}</p>
           <p className="mt-3 text-sm font-semibold">{usuariosActivosConPerfil(db, r)} usuarios activos</p>
         </Button>
       ))}
-    </div>
+    </div><Paginacion {...roles.props} /></>
   );
 
   const rol = abierto;

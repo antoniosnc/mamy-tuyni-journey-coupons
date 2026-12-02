@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Eye, Pencil, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Paginacion, SinResultados, usePaginacion } from "@/components/paginacion";
+import { numId } from "@/lib/paginacion";
 import { ClienteFiltros } from "@/components/cliente-filtros";
 import { ClasBadge, Empty, Money, PageHeader } from "@/components/bits";
 import { useDb, useSesion } from "@/lib/store";
@@ -18,12 +20,15 @@ export function ClientesLista({ perfil }: { perfil: "p" | "r" }) {
   const [q, setQ] = useState("");
   const [f, setF] = useState<Clasificacion | "todos">("todos");
   const [estado, setEstado] = useState<Estado>("todos");
-  const base = clientesVisibles(db, sesion);
+  const base = clientesVisibles(db, sesion).slice().sort((a, b) => numId(b.id) - numId(a.id));
   const lista = base.filter((c) => (f === "todos" || c.clasificacion === f) && (estado === "todos" || (estado === "activo") === c.activo) && `${c.dni} ${c.nombres} ${c.apellidos} ${c.apellidos} ${c.nombres} ${c.celular}`.toLowerCase().includes(q.trim().toLowerCase()));
   const ver = perfil === "p" ? "/p/clientes/$id" : "/r/clientes/$id";
   const editar = perfil === "p" ? "/p/clientes/$id/editar" : "/r/clientes/$id/editar";
   const nuevo = perfil === "p" ? "/p/clientes/nuevo" : "/r/clientes/nuevo";
-  const filas = lista.map((c) => ({ c, vig: creditosVigentes(db, c.id).length, saldo: saldoCliente(db, c.id) }));
+  const { visibles, props } = usePaginacion(lista, `${q}|${f}|${estado}`);
+  const filtrado = q.trim() !== "" || f !== "todos" || estado !== "todos";
+  const limpiar = () => { setQ(""); setF("todos"); setEstado("todos"); };
+  const filas = visibles.map((c) => ({ c, vig: creditosVigentes(db, c.id).length, saldo: saldoCliente(db, c.id) }));
   const estadoBadge = (a: boolean) => <Badge variant={a ? "default" : "outline"}>{a ? "Activo" : "Inactivo"}</Badge>;
   const acciones = (id: string) => (
     <div className="flex gap-1">
@@ -35,7 +40,7 @@ export function ClientesLista({ perfil }: { perfil: "p" | "r" }) {
     <>
       <PageHeader title={perfil === "p" ? "Clientes" : "Mis clientes"} sub={`${base.length} clientes`} actions={<Button asChild className="h-12"><Link to={nuevo}><Plus /> Nuevo cliente</Link></Button>} />
       <ClienteFiltros q={q} setQ={setQ} f={f} setF={setF} estado={estado} setEstado={setEstado} />
-      {filas.length === 0 ? <Empty text="No se encontraron clientes" /> : (
+      {filas.length === 0 ? (filtrado ? <SinResultados onLimpiar={limpiar} /> : <Empty text="No se encontraron clientes" />) : (
         <>
           <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
             <table className="w-full text-sm">
@@ -62,6 +67,7 @@ export function ClientesLista({ perfil }: { perfil: "p" | "r" }) {
               </div>
             ))}
           </div>
+          <Paginacion {...props} />
         </>
       )}
     </>

@@ -29,6 +29,9 @@ function Panel() {
   const porAprobar = db.creditos.filter((c) => c.estado === "por_aprobar");
   const vouchers = db.pagos.filter((p) => p.estado === "por_validar");
   const cierres = db.cierres.filter((c) => c.estado === "abierto");
+  const conInfo = vig.map((c, k) => ({ c, i: infos[k], cli: nombreCliente(db.clientes.find((x) => x.id === c.clienteId)) }));
+  const topAtraso = conInfo.filter((r) => r.i && r.i.atraso > 0).sort((a, b) => (b.i?.atraso ?? 0) - (a.i?.atraso ?? 0)).slice(0, 10);
+  const topSaldo = conInfo.slice().sort((a, b) => (b.i?.saldo ?? 0) - (a.i?.saldo ?? 0)).slice(0, 10);
   const pct = programado ? Math.min(100, Math.round((cobradoHoy / programado) * 100)) : 0;
 
   return (
@@ -68,6 +71,19 @@ function Panel() {
             <Pend titulo="Vouchers por validar" n={vouchers.length} to="/p/vouchers" items={vouchers.map((p) => `${p.creditoId} · ${fmtMoney(p.monto)} · ${nombreRec(db, p.recuperadorId)}`)} />
             <Pend titulo="Cierres de caja abiertos" n={cierres.length} to="/p/cierres" items={cierres.map((c) => `${nombreRec(db, c.recuperadorId)} · ${fmtDate(c.fecha)} · ${fmtMoney(c.entregado)}`)} />
           </div>
+        </Card>
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card>
+          <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Top 10 con más atraso</h2><Link to="/p/morosidad" className="flex shrink-0 items-center text-sm font-medium text-primary">Ver todos <ChevronRight className="size-4" /></Link></div>
+          <table className="mt-3 w-full text-sm"><thead className="text-left text-xs text-muted-foreground"><tr><th className="py-2">Cliente</th><th className="py-2 text-right">Atraso</th><th className="py-2 text-right">Vencido</th></tr></thead>
+            <tbody className="divide-y">{topAtraso.map(({ c, i, cli }) => <tr key={c.id}><td className="py-2 pr-2">{cli}</td><td className="py-2 text-right font-semibold whitespace-nowrap text-danger">{i?.atraso} días</td><td className="py-2 pl-2 text-right"><Money v={i?.deuda.montoVencido ?? 0} /></td></tr>)}</tbody></table>
+          {!topAtraso.length && <p className="text-sm text-muted-foreground">Sin créditos con atraso</p>}
+        </Card>
+        <Card>
+          <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Top 10 saldos más altos</h2><Link to="/p/creditos" className="flex shrink-0 items-center text-sm font-medium text-primary">Ver todos <ChevronRight className="size-4" /></Link></div>
+          <table className="mt-3 w-full text-sm"><thead className="text-left text-xs text-muted-foreground"><tr><th className="py-2">Cliente</th><th className="py-2">Crédito</th><th className="py-2 text-right">Saldo</th></tr></thead>
+            <tbody className="divide-y">{topSaldo.map(({ c, i, cli }) => <tr key={c.id}><td className="py-2 pr-2">{cli}</td><td className="py-2 pr-2 whitespace-nowrap"><Link to="/p/creditos/$id" params={{ id: c.id }} className="text-primary">{c.id}</Link></td><td className="py-2 text-right"><Money v={i?.saldo ?? 0} /></td></tr>)}</tbody></table>
         </Card>
       </div>
     </>
