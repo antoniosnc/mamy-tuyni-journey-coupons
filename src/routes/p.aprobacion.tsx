@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, Empty, EstadoBadge, Money, PageHeader } from "@/components/bits";
 import { useDb } from "@/lib/store";
-import { aprobar, rechazar, desembolsar, nombreCliente, nombreRec, producto } from "@/lib/actions";
+import { aprobar, rechazar, desembolsar, nombreCliente, nombreRec, condicionesCredito } from "@/lib/actions";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/p/aprobacion")({ head: () => pageHead("Bandeja de aprobación", "Revisa propuestas y registra desembolsos."), component: Aprobacion });
@@ -31,7 +31,7 @@ function Aprobacion() {
     <div className="grid gap-3 lg:grid-cols-2">{lista.map((c) => <Card key={c.id}>
       <div className="flex items-center justify-between gap-2"><Link to="/p/creditos/$id" params={{ id: c.id }} className="font-bold text-primary">{c.id}</Link><EstadoBadge e={c.estado} /></div>
       <p className="mt-2 font-semibold">{nombreCliente(db.clientes.find((x) => x.id === c.clienteId))}</p>
-      <p className="text-sm text-muted-foreground">{producto(db, c.producto).nombre} · {c.nCuotas} cuotas · TEA {c.tea * 100}%</p>
+      <p className="text-sm text-muted-foreground">{condicionesCredito(db, c).nombre} · {c.nCuotas} cuotas · TEA {c.tea * 100}%</p>
       <p className="my-2 text-xl font-bold"><Money v={c.monto} /></p>
       <p className="text-sm text-muted-foreground">Recuperador: {nombreRec(db, c.recuperadorId)}</p>
       <div className="mt-4 flex gap-2">{c.estado === "por_aprobar" ? <><Button className="h-12 flex-1" onClick={() => { setRec(c.recuperadorId ?? "r1"); setAccion({ id: c.id, tipo: "aprobar" }); }}><Check /> Aprobar</Button><Button variant="outline" className="h-12 flex-1" onClick={() => { setMotivo(""); setAccion({ id: c.id, tipo: "rechazar" }); }}><X /> Rechazar</Button></> : <Button className="h-12 w-full" onClick={() => setAccion({ id: c.id, tipo: "desembolsar" })}><Banknote /> Registrar desembolso</Button>}</div>

@@ -1,7 +1,7 @@
 // Pure financial and date logic for MamyTuyni. Dates are ISO strings (YYYY-MM-DD) in UTC.
 export const TODAY = "2026-12-01";
 
-export type ProductoId = "diario" | "semanal" | "quincenal";
+export type ProductoId = string;
 export type Modalidad = "todos" | "sin_domingos";
 export type Clasificacion = "normal" | "potencial" | "perdida";
 

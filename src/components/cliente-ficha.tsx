@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { MapPin, Phone } from "lucide-react";
 import { Card, ClasBadge, EstadoBadge, Field, Money } from "@/components/bits";
 import { useDb, useSesion } from "@/lib/store";
-import { infoCredito, nombreRec, producto } from "@/lib/actions";
+import { infoCredito, nombreRec } from "@/lib/actions";
 import { fmtDate } from "@/lib/finance";
 import { creditosVisibles } from "@/lib/demo-access";
 import type { Cliente } from "@/lib/types";
@@ -58,7 +58,7 @@ export function ClienteFicha({ c, creditoLink }: { c: Cliente; creditoLink: bool
             const i = infoCredito(db, k);
             const body = (
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-3 text-sm">
-                <div className="min-w-0"><p className="font-semibold">{k.id} · {producto(db, k.producto).nombre}</p><p className="truncate text-muted-foreground">Monto <Money v={k.monto} /> · Saldo <Money v={i.saldo} /> · {nombreRec(db, k.recuperadorId)}</p></div>
+                <div className="min-w-0"><p className="font-semibold">{k.id} · {i.p.nombre}</p><p className="truncate text-muted-foreground">Monto <Money v={k.monto} /> · Saldo <Money v={i.saldo} /> · {nombreRec(db, k.recuperadorId)}</p></div>
                 <EstadoBadge e={k.estado} />
               </div>
             );

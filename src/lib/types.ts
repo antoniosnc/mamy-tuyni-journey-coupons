@@ -10,7 +10,9 @@ export interface Producto {
   minCuotas: number;
   maxCuotas: number;
   tasaMora: number; // diaria, decimal
-  comision: number; // decimal sobre el monto
+  comision: number; // porcentaje legado, conservado para créditos existentes
+  comisionFija: number; // soles
+  activo: boolean;
   rangos: Rango[];
 }
 
@@ -58,6 +60,7 @@ export interface Credito {
   id: string; // CR000000001
   clienteId: string;
   producto: ProductoId;
+  condiciones?: Producto; // copia de las condiciones al crear el crédito
   monto: number;
   tea: number;
   nCuotas: number;

@@ -1,4 +1,4 @@
-import { aplicarPago, buildSchedule, creditCode, deudaFecha, diasAtraso, dueDates, round2, saldoCredito, TODAY, type Modalidad, type ProductoId } from "./finance";
+import { aplicarPago, buildSchedule, creditCode, deudaFecha, diasAtraso, dueDates, findRate, round2, saldoCredito, TODAY, type Modalidad, type ProductoId } from "./finance";
 import { getDb, update } from "./store";
 import type { Cliente, Credito, Db, Pago } from "./types";
 
@@ -11,7 +11,7 @@ export const producto = (db: Db, id: ProductoId) => {
 export const nombreRec = (db: Db, id: string | null) => (id ? db.recuperadores.find((r) => r.id === id)?.nombre ?? "—" : "Sin asignar");
 
 export function infoCredito(db: Db, c: Credito) {
-  const p = producto(db, c.producto);
+  const p = condicionesCredito(db, c);
   const deuda = deudaFecha(c.cuotas, p.tasaMora);
   return { p, deuda, saldo: saldoCredito(c.cuotas), atraso: diasAtraso(c.cuotas), proxima: c.cuotas.find((q) => q.cuota - q.pagado > 0.001) ?? null };
 }
@@ -20,6 +20,8 @@ export function hora() {
   const d = new Date();
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
+
+export const condicionesCredito = (db: Db, c: Credito) => c.condiciones ?? producto(db, c.producto);
 
 export interface NuevoCredito {
   clienteId: string;
@@ -39,12 +41,17 @@ export function previewSchedule(db: Db, n: Omit<NuevoCredito, "clienteId" | "rec
 
 export function crearCredito(n: NuevoCredito, propuestoPor: string | null): string {
   const db = getDb();
+  const p = producto(db, n.producto);
+  if (!p.activo) throw new Error("Este producto está inactivo. Selecciona un producto activo.");
+  const rango = findRate(p.rangos, n.monto);
+  if (!rango || !Number.isInteger(n.nCuotas) || n.nCuotas < p.minCuotas || n.nCuotas > p.maxCuotas) throw new Error("Revisa el monto y las cuotas del producto.");
+  n = { ...n, tea: rango.tea };
   const id = creditCode(db.seq + 1);
   const cuotas = previewSchedule(db, n);
   update((d) => {
     d.seq += 1;
     d.creditos.unshift({
-      id, ...n, estado: propuestoPor ? "por_aprobar" : "aprobado", creado: TODAY, propuestoPor, desembolsado: false, cuotas,
+      id, ...n, condiciones: structuredClone(p), estado: propuestoPor ? "por_aprobar" : "aprobado", creado: TODAY, propuestoPor, desembolsado: false, cuotas,
       historial: [{ fecha: TODAY, de: null, a: n.recuperadorId, motivo: "Asignación inicial" }],
     });
   });
@@ -72,8 +79,9 @@ export function renovar(id: string): string {
   const db = getDb();
   const c = db.creditos.find((x) => x.id === id);
   if (!c) throw new Error("Crédito no encontrado");
+  const nuevo = crearCredito({ clienteId: c.clienteId, producto: c.producto, monto: c.monto, tea: c.tea, nCuotas: c.nCuotas, modalidad: c.modalidad, recuperadorId: c.recuperadorId ?? "r1", desembolso: TODAY }, null);
   mutCredito(id, (x) => { x.estado = "renovado"; });
-  return crearCredito({ clienteId: c.clienteId, producto: c.producto, monto: c.monto, tea: c.tea, nCuotas: c.nCuotas, modalidad: c.modalidad, recuperadorId: c.recuperadorId ?? "r1", desembolso: TODAY }, null);
+  return nuevo;
 }
 
 export function asignar(ids: string[], rec: string, motivo: string) {
@@ -89,7 +97,7 @@ export function asignar(ids: string[], rec: string, motivo: string) {
 function aplicar(d: Db, pago: Pago) {
   const c = d.creditos.find((x) => x.id === pago.creditoId);
   if (!c) throw new Error("Crédito no encontrado");
-  const p = producto(d, c.producto);
+  const p = condicionesCredito(d, c);
   const r = aplicarPago(c.cuotas, pago.monto, p.tasaMora);
   c.cuotas = r.cuotas;
   pago.mora = r.moraPagada;

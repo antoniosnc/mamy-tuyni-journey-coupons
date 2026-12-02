@@ -35,7 +35,7 @@ function Detalle() {
           <Link to="/p/clientes/$id" params={{ id: c.clienteId }} className="text-sm font-medium text-primary">{nombreCliente(cli)}</Link>
         </div>
         <div className="grid grid-cols-3 gap-2 sm:flex">
-          <Button variant="outline" className="h-11" disabled={!activo} onClick={() => { const n = renovar(c.id); toast.success(`Renovado como ${n}`); void nav({ to: "/p/creditos/$id", params: { id: n } }); }}><RefreshCw /> Renovar</Button>
+          <Button variant="outline" className="h-11" disabled={!activo} onClick={() => { try { const n = renovar(c.id); toast.success(`Renovado como ${n}`); void nav({ to: "/p/creditos/$id", params: { id: n } }); } catch (e) { toast.error(e instanceof Error ? e.message : "No se pudo renovar el crédito"); } }}><RefreshCw /> Renovar</Button>
           <AlertDialog>
             <AlertDialogTrigger asChild><Button variant="outline" className="h-11" disabled={!activo}><XCircle /> Cancelar</Button></AlertDialogTrigger>
             <AlertDialogContent>

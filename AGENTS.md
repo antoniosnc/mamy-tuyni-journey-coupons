@@ -37,3 +37,6 @@ use the editor.
 - Keep an immutable server snapshot for the prototype store so initial browser hydration matches SSR before local demo state loads.
 - Load PDF and spreadsheet exporters on demand in browser handlers to keep initial navigation light.
 - Centralize prototype visibility rules for credit and client lists and test them; these are demo guards, not production authorization.
+- Manage products through a dedicated Configuration component and pure validation helpers; product saves never delete catalog entries.
+- Snapshot product conditions on every credit and upgrade legacy local state before catalog edits; debt and payment calculations must use the snapshot to preserve historical terms.
+- Keep daily decimal mora internally and convert annual nominal percentages on a 360-day basis; store fixed commissions in a separate soles field to avoid reinterpreting legacy percentage commissions.

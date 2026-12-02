@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useDb, useSesion } from "@/lib/store";
 import { crearCredito, nombreCliente, previewSchedule } from "@/lib/actions";
 import { clientesVisibles } from "@/lib/demo-access";
+import { productosActivos } from "@/lib/productos";
 import { findRate, fmtMoney, TODAY, type Modalidad, type ProductoId } from "@/lib/finance";
 
 const PASOS = ["Cliente", "Producto", "Monto", "Cuotas", "Modalidad", "Recuperador", "Cronograma", "Guardar"];
@@ -26,7 +27,8 @@ export function CreditWizard({ propuestoPor, onSaved }: { propuestoPor: string |
   const [rec, setRec] = useState<string | null>(propuestoPor);
   const [desembolso, setDesembolso] = useState(TODAY);
 
-  const p = db.productos.find((x) => x.id === prod);
+  const activos = productosActivos(db);
+  const p = activos.find((x) => x.id === prod);
   const monto = Number(montoTxt);
   const rango = p && monto ? findRate(p.rangos, monto) : null;
   const n = Number(nTxt);
@@ -39,13 +41,15 @@ export function CreditWizard({ propuestoPor, onSaved }: { propuestoPor: string |
     [db, p, rango, nOk, monto, n, modalidad, desembolso],
   );
 
-  const puede = [!!clienteId, !!prod, !!rango, nOk, true, !!rec, cuotas.length > 0, true][paso];
+  const puede = [!!clienteId, !!p, !!rango, nOk, !!p, !!rec && !!p, cuotas.length > 0, !!p && !!rango && nOk][paso];
 
   const guardar = () => {
     if (!clienteId || !p || !rango || !rec) return;
-    const id = crearCredito({ clienteId, producto: p.id, monto, tea: rango.tea, nCuotas: n, modalidad, recuperadorId: rec, desembolso }, propuestoPor);
-    toast.success(propuestoPor ? `Crédito ${id} enviado para aprobación` : `Crédito ${id} creado`);
-    onSaved(id);
+    try {
+      const id = crearCredito({ clienteId, producto: p.id, monto, tea: rango.tea, nCuotas: n, modalidad, recuperadorId: rec, desembolso }, propuestoPor);
+      toast.success(propuestoPor ? `Crédito ${id} enviado para aprobación` : `Crédito ${id} creado`);
+      onSaved(id);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "No se pudo crear el crédito"); }
   };
 
   const opt = (sel: boolean) => cn(sel && "border-primary bg-primary/5");
@@ -74,7 +78,8 @@ export function CreditWizard({ propuestoPor, onSaved }: { propuestoPor: string |
 
       {paso === 1 && (
         <div className="grid gap-3 sm:grid-cols-3">
-          {db.productos.map((x) => (
+          {!activos.length && <p className="text-sm text-muted-foreground">No hay productos activos.</p>}
+          {activos.map((x) => (
             <Button variant="choice" key={x.id} className={opt(x.id === prod)} onClick={() => { setProd(x.id); setNTxt(""); }}>
               <p className="text-lg font-bold">{x.nombre}</p>
               <p className="text-sm text-muted-foreground">Pago cada {x.periodo} {x.periodo === 1 ? "día" : "días"}</p>
@@ -142,7 +147,7 @@ export function CreditWizard({ propuestoPor, onSaved }: { propuestoPor: string |
         {paso < 7 ? (
           <Button size="lg" className="h-12 flex-1 sm:flex-none" disabled={!puede} onClick={() => setPaso(paso + 1)}>Siguiente <ChevronRight /></Button>
         ) : (
-          <Button size="lg" className="h-12 flex-1 sm:flex-none" onClick={guardar}><Check /> {propuestoPor ? "Enviar propuesta" : "Guardar crédito"}</Button>
+          <Button size="lg" className="h-12 flex-1 sm:flex-none" disabled={!puede} onClick={guardar}><Check /> {propuestoPor ? "Enviar propuesta" : "Guardar crédito"}</Button>
         )}
       </div>
       {cuotas.length > 0 && paso < 6 && paso > 2 && <p className="mt-3 text-sm text-muted-foreground">Cuota estimada: <Money v={cuotas[0]?.cuota ?? 0} className="font-semibold text-foreground" /></p>}

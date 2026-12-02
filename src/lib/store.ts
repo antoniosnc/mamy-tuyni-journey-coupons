@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { seedDb } from "./seed";
+import { normalizarProductos } from "./productos";
 import type { Db, Sesion } from "./types";
 
 const KEY = "mamytuyni-db-v1";
@@ -31,7 +32,7 @@ export function cargar() {
   } catch {
     /* datos corruptos: se usa la semilla */
   }
-  state = { db, sesion, listo: true };
+  state = { db: normalizarProductos(db), sesion, listo: true };
   emit();
 }
 

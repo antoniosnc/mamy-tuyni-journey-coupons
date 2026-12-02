@@ -11,9 +11,9 @@ const rangos = (a: number, b: number, c: number) => [
 ];
 
 export const productosSeed: Producto[] = [
-  { id: "diario", nombre: "Diario", periodo: 1, minCuotas: 10, maxCuotas: 60, tasaMora: 0.005, comision: 0.01, rangos: rangos(0.5, 0.75, 0.85) },
-  { id: "semanal", nombre: "Semanal", periodo: 7, minCuotas: 4, maxCuotas: 26, tasaMora: 0.004, comision: 0.01, rangos: rangos(0.65, 0.75, 0.85) },
-  { id: "quincenal", nombre: "Quincenal", periodo: 15, minCuotas: 2, maxCuotas: 12, tasaMora: 0.003, comision: 0.01, rangos: rangos(0.7, 0.85, 0.6) },
+  { id: "diario", nombre: "Diario", periodo: 1, minCuotas: 10, maxCuotas: 60, tasaMora: 0.005, comision: 0.01, comisionFija: 0, activo: true, rangos: rangos(0.5, 0.75, 0.85) },
+  { id: "semanal", nombre: "Semanal", periodo: 7, minCuotas: 4, maxCuotas: 26, tasaMora: 0.004, comision: 0.01, comisionFija: 0, activo: true, rangos: rangos(0.65, 0.75, 0.85) },
+  { id: "quincenal", nombre: "Quincenal", periodo: 15, minCuotas: 2, maxCuotas: 12, tasaMora: 0.003, comision: 0.01, comisionFija: 0, activo: true, rangos: rangos(0.7, 0.85, 0.6) },
 ];
 
 const fotos = [n1.url, n2.url, n3.url];
@@ -90,7 +90,7 @@ function build(): Db {
       });
     }
     creditos.push({
-      id, clienteId: `cl${ci + 1}`, producto: pid, monto, tea, nCuotas: n, modalidad: "todos", desembolso: des,
+      id, clienteId: `cl${ci + 1}`, producto: pid, condiciones: structuredClone(p), monto, tea, nCuotas: n, modalidad: "todos", desembolso: des,
       recuperadorId: rec, estado, creado: addDays(des, -1), propuestoPor: estado === "por_aprobar" ? rec : null,
       desembolsado: !["por_aprobar", "aprobado", "rechazado"].includes(estado), cuotas,
       historial: rec ? [{ fecha: addDays(des, -1), de: null, a: rec, motivo: "Asignación inicial" }] : [],
@@ -103,9 +103,9 @@ function build(): Db {
     { id: "pgv2", creditoId: "CR000000008", recuperadorId: "r2", fecha: TODAY, hora: "11:05", monto: 410, mora: 0, interes: 0, metodo: "voucher", voucher: "bcp", estado: "por_validar", aplicaciones: [], cierreId: null },
   );
   return {
-    version: 1,
+    version: 2,
     negocio: { nombre: "MamyTuyni", telefono: "01 456 7890", logo: null },
-    productos: productosSeed,
+    productos: structuredClone(productosSeed),
     feriados: [
       { fecha: "2026-12-08", nombre: "Inmaculada Concepción" },
       { fecha: "2026-12-09", nombre: "Batalla de Ayacucho" },
