@@ -1,6 +1,11 @@
 import { aplicarPago, buildSchedule, creditCode, deudaFecha, diasAtraso, dueDates, findRate, round2, saldoCredito, TODAY, type Modalidad, type ProductoId } from "./finance";
 import { getDb, update } from "./store";
 import type { Cliente, Credito, Db, Pago } from "./types";
+import { esCreditoPropio } from "./usuarios";
+
+export function validarRecuperadorCredito(db: Db, rec: string, clienteId: string) {
+  if (esCreditoPropio(db, rec, clienteId)) throw new Error("Una persona no puede ser recuperador de sus propios créditos");
+}
 
 export const nombreCliente = (c: Cliente | undefined) => (c ? `${c.apellidos}, ${c.nombres}` : "—");
 export const producto = (db: Db, id: ProductoId) => {
@@ -42,6 +47,7 @@ export function previewSchedule(db: Db, n: Omit<NuevoCredito, "clienteId" | "rec
 export function crearCredito(n: NuevoCredito, propuestoPor: string | null): string {
   const db = getDb();
   const p = producto(db, n.producto);
+  validarRecuperadorCredito(db, n.recuperadorId, n.clienteId);
   if (!p.activo) throw new Error("Este producto está inactivo. Selecciona un producto activo.");
   if (db.clientes.find((c) => c.id === n.clienteId)?.activo === false) throw new Error("Este cliente está inactivo. Actívalo antes de crear un crédito.");
   const rango = findRate(p.rangos, n.monto);
@@ -67,13 +73,14 @@ function mutCredito(id: string, fn: (c: Credito, d: Db) => void) {
 }
 
 export const aprobar = (id: string, rec: string) =>
-  mutCredito(id, (c) => {
+  mutCredito(id, (c, d) => {
+    validarRecuperadorCredito(d, rec, c.clienteId);
     if (c.recuperadorId !== rec) c.historial.push({ fecha: TODAY, de: c.recuperadorId, a: rec, motivo: "Confirmado al aprobar" });
     c.recuperadorId = rec;
     c.estado = "aprobado";
   });
 export const rechazar = (id: string, motivo: string) => mutCredito(id, (c) => { c.estado = "rechazado"; c.motivoRechazo = motivo; });
-export const desembolsar = (id: string) => mutCredito(id, (c) => { c.estado = "vigente"; c.desembolsado = true; });
+export const desembolsar = (id: string) => mutCredito(id, (c, d) => { if (c.recuperadorId) validarRecuperadorCredito(d, c.recuperadorId, c.clienteId); c.estado = "vigente"; c.desembolsado = true; });
 export const cancelarCredito = (id: string) => mutCredito(id, (c) => { c.estado = "cancelado"; });
 
 export function renovar(id: string): string {
@@ -87,6 +94,7 @@ export function renovar(id: string): string {
 
 export function asignar(ids: string[], rec: string, motivo: string) {
   update((d) => {
+    for (const c of d.creditos.filter((c) => ids.includes(c.id))) validarRecuperadorCredito(d, rec, c.clienteId);
     for (const c of d.creditos) {
       if (!ids.includes(c.id) || c.recuperadorId === rec) continue;
       c.historial.push({ fecha: TODAY, de: c.recuperadorId, a: rec, motivo });

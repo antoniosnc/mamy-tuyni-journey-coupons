@@ -10,3 +10,5 @@
 - [x] Verificar creación, edición, activación y formularios en escritorio y móvil.
 - [x] Login por perfil, cambio de perfil y pestaña Perfiles en Configuración.
 - [x] Mantenimiento completo de clientes (lista, formulario por secciones, ficha, activar/desactivar, acceso al portal).
+- [x] Perfiles adicionales: búsqueda, asignación, retiro, fechas e historial con validaciones.
+- [x] Impedir la recuperación de créditos propios y verificar los flujos en escritorio y celular.

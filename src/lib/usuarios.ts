@@ -52,20 +52,76 @@ export function usuariosConPerfil(db: Db, rol: Rol) {
 export function usuariosActivosConPerfil(db: Db, rol: Rol) {
   return usuariosConPerfil(db, rol).filter((u) => u.activo && (rol !== "recuperador" || !!db.recuperadores.find((r) => r.id === u.recuperadorId)?.activo)).length;
 }
-export function candidatosPerfil(db: Db, rol: Rol) {
-  return db.usuarios.filter((u) => !u.perfiles.includes(rol));
+export function candidatosPerfil(db: Db, rol: Rol, busqueda = "") {
+  const q = busqueda.trim().toLowerCase();
+  return db.usuarios.filter((u) => u.activo && !u.perfiles.includes(rol) && `${u.nombre} ${u.usuario} ${u.dni}`.toLowerCase().includes(q));
 }
 
-/** Returns an error message, or null after assigning the profile to the user in d. */
-export function asignarPerfil(d: Db, usuarioId: string, rol: Rol): string | null {
+/** Ownership uses the registered DNI even if portal access has been removed. */
+export function esCreditoPropio(db: Db, recuperadorId: string, clienteId: string) {
+  const c = db.clientes.find((x) => x.id === clienteId);
+  return !!c && db.usuarios.some((u) => u.recuperadorId === recuperadorId && (u.clienteId === clienteId || u.dni === c.dni));
+}
+
+export function bloqueoAsignarPerfil(d: Db, usuarioId: string, rol: Rol): string | null {
   const u = d.usuarios.find((x) => x.id === usuarioId);
   if (!u) return "Elige un usuario";
   if (!u.activo) return "No se puede asignar un perfil a un usuario desactivado";
   if (u.perfiles.includes(rol)) return `El usuario ya tiene el perfil ${PERFIL_LABEL[rol]}`;
   if (rol === "cliente") {
-    const c = d.clientes.find((x) => x.dni === (u.dni || u.usuario));
-    if (!c) return "Para el perfil Cliente, el usuario debe ser el DNI de un cliente registrado";
-    if (d.usuarios.some((x) => x.clienteId === c.id)) return "Ese cliente ya tiene otro usuario";
+    const c = d.clientes.find((x) => x.dni === u.dni);
+    if (!c) return "Primero registra al cliente con este DNI";
+    if (d.usuarios.some((x) => x.id !== u.id && x.clienteId === c.id && x.perfiles.includes("cliente"))) return "Ese cliente ya tiene otro usuario";
+  }
+  if ((rol === "cliente" || rol === "recuperador") && u.recuperadorId && d.creditos.some((k) => k.recuperadorId === u.recuperadorId && d.clientes.find((c) => c.id === k.clienteId)?.dni === u.dni)) {
+    return "Primero reasigna los créditos propios: una persona no puede ser recuperador de sus propios créditos";
+  }
+  return null;
+}
+
+export function fechaAsignacion(u: Usuario, rol: Rol): string | null {
+  if (u.fechasPerfil?.[rol]) return u.fechasPerfil[rol] ?? null;
+  const h = [...u.historial].reverse().find((h) => "accion" in h ? h.accion === "asignar" && h.perfil === rol : h.a === rol);
+  return h?.fecha ?? null;
+}
+
+export function bloqueoQuitarPerfil(db: Db, usuarioId: string, rol: Rol, yo?: string): string | null {
+  const u = db.usuarios.find((x) => x.id === usuarioId);
+  if (!u || !u.perfiles.includes(rol)) return "El usuario no tiene este perfil";
+  if (u.perfiles[0] === rol) return "Perfil principal: se cambia en Usuarios";
+  if (rol === "prestamista" && u.id === yo) return "No puedes quitarte el perfil Prestamista";
+  if (rol === "prestamista" && !prestamistasActivos(db, u.id)) return "Debe quedar al menos un Prestamista activo";
+  if (rol === "recuperador") {
+    const n = creditosVigentesRecuperador(db, u);
+    if (n) return `Primero reasigna sus ${n} créditos vigentes`;
+  }
+  return null;
+}
+
+export function quitarPerfil(d: Db, usuarioId: string, rol: Rol, yo?: string, fecha = new Date().toISOString()): string | null {
+  const b = bloqueoQuitarPerfil(d, usuarioId, rol, yo);
+  if (b) return b;
+  const u = d.usuarios.find((x) => x.id === usuarioId);
+  if (!u) return "Elige un usuario";
+  u.perfiles = u.perfiles.filter((p) => p !== rol);
+  if (rol === "cliente") u.clienteId = null;
+  if (u.fechasPerfil) delete u.fechasPerfil[rol];
+  u.historial.push({ fecha, accion: "quitar", perfil: rol });
+  sincronizarUsuarios(d);
+  return null;
+}
+
+/** Returns an error message, or null after assigning the profile to the user in d. */
+export function asignarPerfil(d: Db, usuarioId: string, rol: Rol, fecha = new Date().toISOString()): string | null {
+  const b = bloqueoAsignarPerfil(d, usuarioId, rol);
+  if (b) return b;
+  const u = d.usuarios.find((x) => x.id === usuarioId);
+  if (!u) return "Elige un usuario";
+  if (!u.activo) return "No se puede asignar un perfil a un usuario desactivado";
+  if (u.perfiles.includes(rol)) return `El usuario ya tiene el perfil ${PERFIL_LABEL[rol]}`;
+  if (rol === "cliente") {
+    const c = d.clientes.find((x) => x.dni === u.dni);
+    if (!c) return "Primero registra al cliente con este DNI";
     u.clienteId = c.id;
   }
   if (rol === "recuperador") {
@@ -76,6 +132,9 @@ export function asignarPerfil(d: Db, usuarioId: string, rol: Rol): string | null
     }
   }
   u.perfiles.push(rol);
+  u.fechasPerfil = { ...u.fechasPerfil, [rol]: fecha };
+  u.historial.push({ fecha, accion: "asignar", perfil: rol });
+  sincronizarUsuarios(d);
   return null;
 }
 
@@ -103,7 +162,7 @@ export interface UsuarioDatos { id?: string; nombre: string; dni: string; celula
 export const sugerirUsuario = (nombre: string, dni: string, perfil: Rol | "") => {
   if (perfil === "cliente") return dni;
   const n = nombre.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/).filter(Boolean);
-  return n.length ? `${n[0]![0]}${n[1] ?? ""}`.replace(/[^a-z0-9]/g, "") : "";
+  return n.length ? `${n[0]?.[0] ?? ""}${n[1] ?? ""}`.replace(/[^a-z0-9]/g, "") : "";
 };
 
 export const creditosVigentesRecuperador = (db: Db, u: Usuario) => (u.recuperadorId ? db.creditos.filter((k) => k.recuperadorId === u.recuperadorId && k.estado === "vigente").length : 0);
@@ -156,9 +215,14 @@ export function guardarUsuario(d: Db, datos: UsuarioDatos, opts: { yo?: string |
     if (b) return [b];
   }
   const u: Usuario = previo ?? { ...base, id: `u${Date.now()}`, usuario, nombre: "", perfiles: [], historial: [], clave: opts.clave ?? generarClave(), debeCambiarClave: true };
-  if (previo && previo.perfiles[0] !== perfil) u.historial.push({ fecha: opts.fecha ?? new Date().toISOString().slice(0, 16), de: previo.perfiles[0]!, a: perfil });
+  const principalPrevio = previo?.perfiles[0];
+  if (principalPrevio && principalPrevio !== perfil) u.historial.push({ fecha: opts.fecha ?? new Date().toISOString().slice(0, 16), de: principalPrevio, a: perfil });
   Object.assign(u, { nombre: datos.nombre.trim(), dni: datos.dni, celular: datos.celular, correo: datos.correo.trim(), activo: datos.activo, perfiles: nuevos });
-  u.clienteId = nuevos.includes("cliente") ? cliente!.id : null;
+  u.clienteId = nuevos.includes("cliente") ? cliente?.id ?? null : null;
+  u.fechasPerfil = Object.fromEntries(nuevos.flatMap((p) => {
+    const fecha = fechaAsignacion(u, p) ?? (p === perfil && (!previo || principalPrevio !== perfil) ? opts.fecha ?? new Date().toISOString() : null);
+    return fecha ? [[p, fecha]] : [];
+  }));
   if (nuevos.includes("recuperador") && (!u.recuperadorId || !d.recuperadores.some((r) => r.id === u.recuperadorId))) {
     u.recuperadorId = `r-${u.id}`;
     d.recuperadores.push({ id: u.recuperadorId, nombre: u.nombre, celular: u.celular, usuario: u.usuario, activo: u.activo });

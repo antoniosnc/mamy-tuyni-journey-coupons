@@ -123,7 +123,8 @@ export interface Usuario {
   correo: string;
   ultimoAcceso: string | null;
   debeCambiarClave: boolean;
-  historial: { fecha: string; de: Rol; a: Rol }[];
+  historial: ({ fecha: string; de: Rol; a: Rol } | { fecha: string; accion: "asignar" | "quitar"; perfil: Rol })[];
+  fechasPerfil?: Partial<Record<Rol, string>>;
   recuperadorId: string | null;
   clienteId: string | null;
 }

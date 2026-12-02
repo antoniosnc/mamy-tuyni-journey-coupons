@@ -10,6 +10,7 @@ import { Card, Empty, EstadoBadge, Money, PageHeader } from "@/components/bits";
 import { useDb } from "@/lib/store";
 import { aprobar, rechazar, desembolsar, nombreCliente, nombreRec, condicionesCredito } from "@/lib/actions";
 import { pageHead } from "@/lib/head";
+import { esCreditoPropio } from "@/lib/usuarios";
 
 export const Route = createFileRoute("/p/aprobacion")({ head: () => pageHead("Bandeja de aprobación", "Revisa propuestas y registra desembolsos."), component: Aprobacion });
 function Aprobacion() {
@@ -20,11 +21,13 @@ function Aprobacion() {
   const lista = db.creditos.filter((c) => c.estado === "por_aprobar" || c.estado === "aprobado");
   const confirmar = () => {
     if (!accion) return;
+    try {
     if (accion.tipo === "aprobar") aprobar(accion.id, rec);
     if (accion.tipo === "rechazar") rechazar(accion.id, motivo.trim());
     if (accion.tipo === "desembolsar") desembolsar(accion.id);
     toast.success(accion.tipo === "desembolsar" ? "Desembolso registrado. Crédito vigente." : accion.tipo === "aprobar" ? "Crédito aprobado" : "Crédito rechazado");
     setAccion(null);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "No se pudo confirmar"); }
   };
   return <>
     <PageHeader title="Bandeja de aprobación" sub={`${lista.length} créditos pendientes de revisión o desembolso`} />
@@ -39,7 +42,7 @@ function Aprobacion() {
     {!lista.length && <Empty text="No hay créditos pendientes" />}
     <Dialog open={!!accion} onOpenChange={(open) => !open && setAccion(null)}><DialogContent><DialogHeader><DialogTitle>{accion?.tipo === "aprobar" ? "Aprobar crédito" : accion?.tipo === "rechazar" ? "Rechazar crédito" : "Registrar desembolso"}</DialogTitle></DialogHeader>
       <p className="text-sm text-muted-foreground">{accion?.id}</p>
-      {accion?.tipo === "aprobar" && <div><label className="mb-2 block text-sm font-medium">Confirmar recuperador</label><Select value={rec} onValueChange={setRec}><SelectTrigger className="h-12"><SelectValue /></SelectTrigger><SelectContent>{db.recuperadores.filter((r) => r.activo).map((r) => <SelectItem key={r.id} value={r.id}>{r.nombre}</SelectItem>)}</SelectContent></Select></div>}
+      {accion?.tipo === "aprobar" && <div><label className="mb-2 block text-sm font-medium">Confirmar recuperador</label><Select value={rec} onValueChange={setRec}><SelectTrigger className="h-12"><SelectValue /></SelectTrigger><SelectContent>{db.recuperadores.filter((r) => r.activo && !db.creditos.some((c) => c.id === accion.id && esCreditoPropio(db, r.id, c.clienteId))).map((r) => <SelectItem key={r.id} value={r.id}>{r.nombre}</SelectItem>)}</SelectContent></Select></div>}
       {accion?.tipo === "rechazar" && <div><label htmlFor="rechazo" className="mb-2 block text-sm font-medium">Motivo del rechazo</label><Textarea id="rechazo" value={motivo} onChange={(e) => setMotivo(e.target.value)} /></div>}
       {accion?.tipo === "desembolsar" && <p className="text-sm">Confirma que el dinero ha sido entregado al cliente. El crédito pasará a Vigente.</p>}
       <DialogFooter><Button variant="outline" onClick={() => setAccion(null)}>Volver</Button><Button onClick={confirmar} disabled={accion?.tipo === "rechazar" && !motivo.trim()}>Confirmar</Button></DialogFooter>

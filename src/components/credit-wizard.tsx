@@ -10,6 +10,7 @@ import { useDb, useSesion } from "@/lib/store";
 import { crearCredito, nombreCliente, previewSchedule } from "@/lib/actions";
 import { clientesVisibles } from "@/lib/demo-access";
 import { productosActivos } from "@/lib/productos";
+import { esCreditoPropio } from "@/lib/usuarios";
 import { findRate, fmtMoney, TODAY, type Modalidad, type ProductoId } from "@/lib/finance";
 
 const PASOS = ["Cliente", "Producto", "Monto", "Cuotas", "Modalidad", "Recuperador", "Cronograma", "Guardar"];
@@ -42,7 +43,8 @@ export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propue
     [db, p, rango, nOk, monto, n, modalidad, desembolso],
   );
 
-  const puede = [!!clienteId, !!p, !!rango, nOk, !!p, !!rec && !!p, cuotas.length > 0, !!p && !!rango && nOk][paso];
+  const recOk = !!rec && !!clienteId && !esCreditoPropio(db, rec, clienteId);
+  const puede = [!!clienteId, !!p, !!rango, nOk, !!p, recOk && !!p, cuotas.length > 0 && recOk, !!p && !!rango && nOk && recOk][paso];
 
   const guardar = () => {
     if (!clienteId || !p || !rango || !rec) return;
@@ -124,7 +126,7 @@ export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propue
 
       {paso === 5 && (
         <div className="grid gap-3 sm:grid-cols-2">
-          {db.recuperadores.filter((r) => r.activo).map((r) => (
+          {db.recuperadores.filter((r) => r.activo && !!clienteId && !esCreditoPropio(db, r.id, clienteId)).map((r) => (
             <Button variant="choice" key={r.id} className={opt(rec === r.id)} onClick={() => setRec(r.id)}><p className="font-bold">{r.nombre}</p><p className="text-sm text-muted-foreground">Cel. {r.celular}</p></Button>
           ))}
         </div>

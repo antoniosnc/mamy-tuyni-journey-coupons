@@ -25,7 +25,7 @@ describe("asignar perfil", () => {
     expect(asignarPerfil(seedDb(), "u-admin", "prestamista")).toBe("El usuario ya tiene el perfil Prestamista");
   });
   it("exige DNI de cliente registrado para el perfil Cliente", () => {
-    expect(asignarPerfil(seedDb(), "u-admin", "cliente")).toMatch(/DNI de un cliente registrado/);
+    expect(asignarPerfil(seedDb(), "u-admin", "cliente")).toBe("Primero registra al cliente con este DNI");
   });
   it("asigna Recuperador y permite ingresar", () => {
     const d = seedDb();
