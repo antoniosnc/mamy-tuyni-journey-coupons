@@ -1,8 +1,9 @@
-import { aplicarPago, buildSchedule, creditCode, deudaFecha, diasAtraso, dueDates, findRate, round2, saldoCredito, TODAY, type Modalidad, type ProductoId } from "./finance";
+import { buildSchedule, creditCode, deudaFecha, diasAtraso, dueDates, findRate, round2, saldoCredito, TODAY, type Modalidad, type ProductoId } from "./finance";
 import { getDb, update } from "./store";
 import type { Cliente, Credito, Db, Pago } from "./types";
 import { esCreditoPropio } from "./usuarios";
 import { bloqueoEditarAnular, bloqueoRenovar } from "./creditos";
+import { bloqueoAnularPago, comisionPendiente, errorMonto, estadoCuenta, operacionRegistrada, repartirPago, revertirCuotas } from "./pagos";
 import type { Sesion } from "./types";
 
 export function validarRecuperadorCredito(db: Db, rec: string, clienteId: string) {
@@ -149,18 +150,39 @@ function aplicar(d: Db, pago: Pago) {
   const c = d.creditos.find((x) => x.id === pago.creditoId);
   if (!c) throw new Error("Crédito no encontrado");
   const p = condicionesCredito(d, c);
-  const r = aplicarPago(c.cuotas, pago.monto, p.tasaMora);
+  const r = repartirPago(c.cuotas, pago.monto, c.tea, p.tasaMora, comisionPendiente(d, c, p));
+  pago.cuotasAntes = structuredClone(c.cuotas);
+  pago.estadoAntes = c.estado;
   c.cuotas = r.cuotas;
-  pago.mora = r.moraPagada;
-  pago.aplicaciones = r.aplicaciones;
-  pago.interes = round2(r.aplicaciones.reduce((s, a) => s + a.interes, 0));
-  if (saldoCredito(c.cuotas) <= 0) c.estado = "cancelado";
+  pago.mora = r.mora;
+  pago.comision = r.comision;
+  pago.capital = r.capital;
+  pago.interes = r.interes;
+  pago.aplicaciones = r.lineas.map((l) => ({ n: l.n, monto: l.total, interes: l.interes, mora: l.mora, comision: l.comision, capital: l.capital }));
+  if (r.cancela || saldoCredito(c.cuotas) <= 0) c.estado = "cancelado";
 }
 
-export function registrarPago(creditoId: string, monto: number, metodo: "efectivo" | "voucher", voucher: string | null, recId: string): string {
+export interface DatosVoucher { banco: string; operacion: string; fechaOperacion: string }
+
+/** recId null = lo registra el prestamista. Devuelve el id del pago. */
+export function registrarPago(creditoId: string, monto: number, metodo: "efectivo" | "voucher", voucher: string | null, recId: string | null, datos?: DatosVoucher): string {
+  const db = getDb();
+  const c = db.creditos.find((x) => x.id === creditoId);
+  if (!c || c.estado !== "vigente") throw new Error("Solo se registran pagos de créditos vigentes");
+  if (recId) validarRecuperadorCredito(db, recId, c.clienteId);
+  const cond = condicionesCredito(db, c);
+  const err = errorMonto(monto, estadoCuenta(c.cuotas, c.tea, cond.tasaMora, comisionPendiente(db, c, cond)).deudaTotal);
+  if (err) throw new Error(err);
+  if (metodo === "voucher" && datos) {
+    if (!voucher) throw new Error("Sube la foto del voucher");
+    if (!datos.operacion.trim()) throw new Error("Escribe el n.º de operación");
+    if (operacionRegistrada(db, datos.operacion)) throw new Error("Este número de operación ya fue registrado");
+  }
   const id = `pg${Date.now()}`;
   update((d) => {
-    const pago: Pago = { id, creditoId, recuperadorId: recId, fecha: TODAY, hora: hora(), monto: round2(monto), mora: 0, interes: 0, metodo, voucher, estado: metodo === "efectivo" ? "aplicado" : "por_validar", aplicaciones: [], cierreId: null };
+    const pago: Pago = { id, creditoId, recuperadorId: recId, fecha: TODAY, hora: hora(), monto: round2(monto), mora: 0, interes: 0, metodo, voucher, estado: metodo === "efectivo" ? "aplicado" : "por_validar", aplicaciones: [], cierreId: null,
+      ...(recId ? {} : { recibidoPor: "prestamista" as const }),
+      ...(datos && metodo === "voucher" ? { banco: datos.banco, operacion: datos.operacion.trim(), fechaOperacion: datos.fechaOperacion } : {}) };
     if (metodo === "efectivo") aplicar(d, pago);
     d.pagos.unshift(pago);
   });
@@ -173,6 +195,26 @@ export function validarVoucher(id: string) {
     if (!p) return;
     p.estado = "aplicado";
     aplicar(d, p);
+  });
+}
+
+export function anularPago(id: string, motivo: string, por: string) {
+  const db = getDb();
+  const p = db.pagos.find((x) => x.id === id);
+  if (!p) throw new Error("Pago no encontrado");
+  const b = bloqueoAnularPago(db, p);
+  if (b) throw new Error(b);
+  if (!motivo.trim()) throw new Error("Escribe el motivo de la anulación");
+  update((d) => {
+    const x = d.pagos.find((k) => k.id === id);
+    const c = d.creditos.find((k) => k.id === x?.creditoId);
+    if (!x || !c) return;
+    c.cuotas = revertirCuotas(c.cuotas, x);
+    if (c.estado === "cancelado") c.estado = x.estadoAntes ?? "vigente";
+    const ci = x.cierreId ? d.cierres.find((k) => k.id === x.cierreId) : undefined;
+    if (ci && ci.estado === "abierto") ci.sistema = round2(ci.sistema - x.monto);
+    x.estado = "anulado";
+    x.anulacion = { motivo: motivo.trim(), fecha: TODAY, por };
   });
 }
 export const rechazarVoucher = (id: string, motivo: string) =>

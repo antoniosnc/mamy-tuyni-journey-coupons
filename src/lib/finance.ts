@@ -20,6 +20,7 @@ export interface Cuota {
   interes: number;
   cuota: number;
   pagado: number;
+  moraPagada?: number; // mora ya cobrada de esta cuota
 }
 
 export function round2(n: number): number {
@@ -126,7 +127,7 @@ export function pendienteCuota(c: Cuota): number {
 export function moraCuota(c: Cuota, tasaMoraDiaria: number, today = TODAY): number {
   const dias = diffDays(c.fecha, today);
   if (dias <= 0) return 0;
-  return round2(pendienteCuota(c) * tasaMoraDiaria * dias);
+  return round2(Math.max(0, pendienteCuota(c) * tasaMoraDiaria * dias - (c.moraPagada ?? 0)));
 }
 
 export function saldoCredito(cuotas: Cuota[]): number {

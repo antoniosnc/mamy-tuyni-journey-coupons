@@ -20,7 +20,7 @@ const NAV = {
     { to: "/p/aprobacion", label: "Aprobación", icon: Inbox },
     { to: "/p/nuevo-credito", label: "Nuevo crédito", icon: FilePlus2 },
     { to: "/p/asignacion", label: "Asignación", icon: UserCog },
-    { to: "/p/vouchers", label: "Vouchers", icon: Receipt },
+    { to: "/p/pagos", label: "Pagos", icon: Receipt },
     { to: "/p/morosidad", label: "Morosidad", icon: AlertTriangle },
     { to: "/p/cierres", label: "Cierres de caja", icon: Wallet },
     { to: "/p/reportes", label: "Reportes", icon: BarChart3 },

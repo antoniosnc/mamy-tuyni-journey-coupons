@@ -4,7 +4,7 @@ import { fmtDate } from "@/lib/finance";
 import type { Pago } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const est = { aplicado: ["Aplicado", "bg-success/15 text-success"], por_validar: ["Por validar", "bg-warning/20 text-warning-foreground"], rechazado: ["Rechazado", "bg-danger/12 text-danger"] } as const;
+const est = { aplicado: ["Aplicado", "bg-success/15 text-success"], por_validar: ["Por validar", "bg-warning/20 text-warning-foreground"], rechazado: ["Rechazado", "bg-danger/12 text-danger"], anulado: ["Anulado", "bg-muted text-muted-foreground"] } as const;
 
 export function PagosList({ pagos }: { pagos: Pago[] }) {
   const orden = pagos.slice().sort((a, b) => `${b.fecha}${b.hora}`.localeCompare(`${a.fecha}${a.hora}`));

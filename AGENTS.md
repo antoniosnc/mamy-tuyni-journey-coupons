@@ -48,3 +48,5 @@ use the editor.
 - Every list uses usePaginacion/Paginacion/SinResultados from src/components/paginacion.tsx (10 per page, "Ver más" on mobile, filter key resets to page 1); paging math lives in src/lib/paginacion.ts and is tested. Daily route, schedules, cuponera and exports are never paginated.
 - Credit edit/annul/renew rules live in src/lib/creditos.ts (bloqueoEditarAnular, bloqueoRenovar, deudaRenovacion) and are tested; row and detail actions share CreditoAcciones so both stay identical.
 - Renewals are separate credits with renuevaDe; the old credit stays vigente until the renewal is disbursed (desembolsar marks it renovado), so annulled or rejected renewals need no rollback.
+- Payment rules (account status, quick amounts, per-installment split commission → mora → interest → capital, cancellation, annul-last-only) live in src/lib/pagos.ts and are tested; mora already collected is tracked per installment in Cuota.moraPagada so it is not charged twice.
+- Applied payments snapshot cuotasAntes so annulment restores installments exactly; legacy payments revert by subtracting their applications.

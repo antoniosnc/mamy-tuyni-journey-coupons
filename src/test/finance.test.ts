@@ -51,8 +51,8 @@ describe("códigos y pagos", () => {
 import { seedDb } from "@/lib/seed";
 describe("datos de prueba", () => {
   const db = seedDb();
-  it("52 créditos, 35 clientes, 4 recuperadores (uno inactivo)", () => {
-    expect(db.creditos.length).toBe(52);
+  it("53 créditos, 35 clientes, 4 recuperadores (uno inactivo)", () => {
+    expect(db.creditos.length).toBe(53);
     expect(db.clientes.length).toBe(35);
     expect(db.recuperadores.length).toBe(4);
   });

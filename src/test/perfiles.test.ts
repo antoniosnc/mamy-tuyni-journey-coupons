@@ -46,7 +46,7 @@ describe("perfiles adicionales", () => {
   it("no quita Recuperador con créditos vigentes", () => {
     const d = seedDb();
     usuario(d, "u-r1").perfiles = ["prestamista", "recuperador"];
-    expect(quitarPerfil(d, "u-r1", "recuperador", "u-admin", fecha)).toBe("Primero reasigna sus 20 créditos vigentes");
+    expect(quitarPerfil(d, "u-r1", "recuperador", "u-admin", fecha)).toBe("Primero reasigna sus 21 créditos vigentes");
   });
   it("no quita Prestamista a sí mismo", () => {
     const d = seedDb();

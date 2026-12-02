@@ -3,7 +3,8 @@ import { normalizarClientes } from "./clientes";
 import n1 from "@/assets/negocio1.jpg.asset.json";
 import n2 from "@/assets/negocio2.jpg.asset.json";
 import n3 from "@/assets/negocio3.jpg.asset.json";
-import { addDays, aplicarPago, buildSchedule, creditCode, dueDates, findRate, TODAY, type Clasificacion, type ProductoId } from "./finance";
+import { addDays, aplicarPago, buildSchedule, creditCode, dueDates, findRate, round2, saldoCredito, TODAY, type Clasificacion, type ProductoId } from "./finance";
+import { repartirPago } from "./pagos";
 import type { Cliente, Credito, Db, EstadoCredito, Pago, Producto, Usuario } from "./types";
 
 const rangos = (a: number, b: number, c: number) => [
@@ -95,6 +96,8 @@ for (let j = 0; j < 35; j++) {
 }
 // Datos de prueba del módulo Créditos: un anulado (idx 50) y una renovación en trámite de CR000000002 (idx 51).
 creditosRaw.push([6, "diario", 3000, 20, "2026-12-03", "r1", "anulado", 0], [1, "diario", 3500, 30, "2026-12-03", "r1", "por_aprobar", 0]);
+// Módulo Pagos: CR000000053 con 3 cuotas semanales vencidas y mora, para probar los botones rápidos.
+creditosRaw.push([30, "semanal", 3000, 8, "2026-11-05", "r1", "vigente", -3]);
 
 function build(): Db {
   const creditos: Credito[] = [];
@@ -133,6 +136,36 @@ function build(): Db {
     { id: "pgv1", creditoId: "CR000000004", recuperadorId: "r2", fecha: TODAY, hora: "09:20", monto: 1580, mora: 0, interes: 0, metodo: "voucher", voucher: "yape", estado: "por_validar", aplicaciones: [], cierreId: null },
     { id: "pgv2", creditoId: "CR000000008", recuperadorId: "r2", fecha: TODAY, hora: "11:05", monto: 410, mora: 0, interes: 0, metodo: "voucher", voucher: "bcp", estado: "por_validar", aplicaciones: [], cierreId: null },
   );
+  // 23 pagos de prueba variados del módulo Pagos (más los 2 vouchers anteriores = 25).
+  const BAN = ["BCP", "Yape", "Interbank", "Plin", "BBVA", "Banco de la Nación", "Scotiabank", "Yape", "BCP", "Plin"];
+  const objetivo = creditos.filter((c) => c.estado === "vigente" && c.recuperadorId && c.id !== "CR000000053" && c.id !== "CR000000004" && c.id !== "CR000000008" && saldoCredito(c.cuotas) > 0);
+  const extra = (k: number, fecha: string, hora: string, metodo: "efectivo" | "voucher", estado: Pago["estado"], prest = false) => {
+    const c = objetivo[k % objetivo.length];
+    if (!c) return;
+    const cond = productosSeed.find((x) => x.id === c.producto);
+    const q = c.cuotas.find((x) => x.cuota - x.pagado > 0.001);
+    if (!cond || !q) return;
+    const monto = round2(q.cuota - q.pagado);
+    const base: Pago = { id: `pgx${k + 1}`, creditoId: c.id, recuperadorId: prest ? null : c.recuperadorId, fecha, hora, monto, mora: 0, interes: 0, metodo, voucher: metodo === "voucher" ? (BAN[k % 10] === "Yape" ? "yape" : "bcp") : null, estado, aplicaciones: [], cierreId: null,
+      ...(prest ? { recibidoPor: "prestamista" as const } : {}),
+      ...(metodo === "voucher" ? { banco: BAN[k % 10] ?? "BCP", operacion: String(70451230 + k * 137), fechaOperacion: fecha } : {}) };
+    if (estado === "aplicado" || estado === "anulado") {
+      const r = repartirPago(c.cuotas, monto, c.tea, cond.tasaMora, 0, fecha);
+      Object.assign(base, { mora: r.mora, interes: r.interes, capital: r.capital, comision: 0, aplicaciones: r.lineas.map((l) => ({ n: l.n, monto: l.total, interes: l.interes, mora: l.mora, comision: 0, capital: l.capital })) });
+      if (estado === "aplicado") { base.cuotasAntes = structuredClone(c.cuotas); base.estadoAntes = c.estado; c.cuotas = r.cuotas; }
+      else base.anulacion = { motivo: "Monto registrado por error", fecha: "2026-11-30", por: "Prestamista principal" };
+    }
+    if (estado === "rechazado") base.motivoRechazo = "El voucher no corresponde al monto";
+    pagos.push(base);
+  };
+  const dias = ["2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30"];
+  for (let k = 0; k < 10; k++) extra(k, dias[k % 5] ?? TODAY, `1${k % 6}:${String(5 + k * 5).padStart(2, "0")}`, "voucher", "aplicado");
+  for (let k = 10; k < 15; k++) extra(k, TODAY, `0${k - 2}:30`, "efectivo", "aplicado");
+  extra(15, TODAY, "12:10", "efectivo", "aplicado", true);
+  extra(16, "2026-11-30", "16:40", "efectivo", "aplicado", true);
+  for (let k = 17; k < 21; k++) extra(k, TODAY, `1${k - 15}:15`, "voucher", "por_validar");
+  extra(21, "2026-11-29", "15:20", "voucher", "rechazado");
+  extra(22, "2026-11-30", "09:45", "efectivo", "anulado", true);
   return {
     version: 2,
     negocio: { nombre: "MamyTuyni", telefono: "01 456 7890", logo: null, renovacionMinPct: 30 },

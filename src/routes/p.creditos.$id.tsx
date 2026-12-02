@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, HandCoins } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { CreditoAcciones, RenovacionTag } from "@/components/credito-acciones";
 import { renovacionEnTramite, renovadoPor } from "@/lib/creditos";
 import { Card, Empty, EstadoBadge, Field, Money, Stat } from "@/components/bits";
@@ -32,7 +33,7 @@ function Detalle() {
           <div className="flex items-center gap-2"><h1 className="text-2xl font-bold">{c.id}</h1><EstadoBadge e={c.estado} /><RenovacionTag c={c} /></div>
           <Link to="/p/clientes/$id" params={{ id: c.clienteId }} className="text-sm font-medium text-primary">{nombreCliente(cli)}</Link>
         </div>
-        <CreditoAcciones c={c} perfil="p" ver={false} size="default" />
+        <div className="flex flex-wrap gap-2">{c.estado === "vigente" && <Button asChild><Link to="/p/pagos" search={{ tab: "registrar", credito: c.id }}><HandCoins /> Registrar pago</Link></Button>}<CreditoAcciones c={c} perfil="p" ver={false} size="default" /></div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Saldo" value={<Money v={i.saldo} />} hint={`Monto ${i.p.nombre.toLowerCase()} de S/ ${c.monto.toLocaleString("en-US")}`} />

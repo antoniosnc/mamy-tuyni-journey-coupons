@@ -92,10 +92,19 @@ export interface Pago {
   interes: number;
   metodo: "efectivo" | "voucher";
   voucher: string | null;
-  estado: "aplicado" | "por_validar" | "rechazado";
+  estado: "aplicado" | "por_validar" | "rechazado" | "anulado";
   motivoRechazo?: string;
-  aplicaciones: { n: number; monto: number; interes: number }[];
+  aplicaciones: { n: number; monto: number; interes: number; mora?: number; comision?: number; capital?: number }[];
   cierreId: string | null;
+  comision?: number;
+  capital?: number;
+  banco?: string;
+  operacion?: string;
+  fechaOperacion?: string;
+  recibidoPor?: "prestamista";
+  anulacion?: { motivo: string; fecha: string; por: string };
+  cuotasAntes?: Cuota[]; // cuotas antes de aplicar, para anular
+  estadoAntes?: EstadoCredito;
 }
 
 export interface Cierre {

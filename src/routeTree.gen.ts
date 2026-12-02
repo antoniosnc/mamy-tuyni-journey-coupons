@@ -23,6 +23,7 @@ import { Route as PCierresRouteImport } from './routes/p.cierres'
 import { Route as PConfiguracionRouteImport } from './routes/p.configuracion'
 import { Route as PMorosidadRouteImport } from './routes/p.morosidad'
 import { Route as PNuevoCreditoRouteImport } from './routes/p.nuevo-credito'
+import { Route as PPagosRouteImport } from './routes/p.pagos'
 import { Route as PReportesRouteImport } from './routes/p.reportes'
 import { Route as PVouchersRouteImport } from './routes/p.vouchers'
 import { Route as RIndexRouteImport } from './routes/r.index'
@@ -110,6 +111,11 @@ const PMorosidadRoute = PMorosidadRouteImport.update({
 const PNuevoCreditoRoute = PNuevoCreditoRouteImport.update({
   id: '/nuevo-credito',
   path: '/nuevo-credito',
+  getParentRoute: () => PRoute,
+} as any)
+const PPagosRoute = PPagosRouteImport.update({
+  id: '/pagos',
+  path: '/pagos',
   getParentRoute: () => PRoute,
 } as any)
 const PReportesRoute = PReportesRouteImport.update({
@@ -216,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/p/configuracion': typeof PConfiguracionRoute
   '/p/morosidad': typeof PMorosidadRoute
   '/p/nuevo-credito': typeof PNuevoCreditoRoute
+  '/p/pagos': typeof PPagosRoute
   '/p/reportes': typeof PReportesRoute
   '/p/vouchers': typeof PVouchersRoute
   '/r/caja': typeof RCajaRoute
@@ -247,6 +254,7 @@ export interface FileRoutesByTo {
   '/p/configuracion': typeof PConfiguracionRoute
   '/p/morosidad': typeof PMorosidadRoute
   '/p/nuevo-credito': typeof PNuevoCreditoRoute
+  '/p/pagos': typeof PPagosRoute
   '/p/reportes': typeof PReportesRoute
   '/p/vouchers': typeof PVouchersRoute
   '/r/caja': typeof RCajaRoute
@@ -282,6 +290,7 @@ export interface FileRoutesById {
   '/p/configuracion': typeof PConfiguracionRoute
   '/p/morosidad': typeof PMorosidadRoute
   '/p/nuevo-credito': typeof PNuevoCreditoRoute
+  '/p/pagos': typeof PPagosRoute
   '/p/reportes': typeof PReportesRoute
   '/p/vouchers': typeof PVouchersRoute
   '/r/caja': typeof RCajaRoute
@@ -318,6 +327,7 @@ export interface FileRouteTypes {
     | '/p/configuracion'
     | '/p/morosidad'
     | '/p/nuevo-credito'
+    | '/p/pagos'
     | '/p/reportes'
     | '/p/vouchers'
     | '/r/caja'
@@ -349,6 +359,7 @@ export interface FileRouteTypes {
     | '/p/configuracion'
     | '/p/morosidad'
     | '/p/nuevo-credito'
+    | '/p/pagos'
     | '/p/reportes'
     | '/p/vouchers'
     | '/r/caja'
@@ -383,6 +394,7 @@ export interface FileRouteTypes {
     | '/p/configuracion'
     | '/p/morosidad'
     | '/p/nuevo-credito'
+    | '/p/pagos'
     | '/p/reportes'
     | '/p/vouchers'
     | '/r/caja'
@@ -512,6 +524,13 @@ declare module '@tanstack/react-router' {
       path: '/nuevo-credito'
       fullPath: '/p/nuevo-credito'
       preLoaderRoute: typeof PNuevoCreditoRouteImport
+      parentRoute: typeof PRoute
+    }
+    '/p/pagos': {
+      id: '/p/pagos'
+      path: '/pagos'
+      fullPath: '/p/pagos'
+      preLoaderRoute: typeof PPagosRouteImport
       parentRoute: typeof PRoute
     }
     '/p/reportes': {
@@ -662,6 +681,7 @@ interface PRouteChildren {
   PConfiguracionRoute: typeof PConfiguracionRoute
   PMorosidadRoute: typeof PMorosidadRoute
   PNuevoCreditoRoute: typeof PNuevoCreditoRoute
+  PPagosRoute: typeof PPagosRoute
   PReportesRoute: typeof PReportesRoute
   PVouchersRoute: typeof PVouchersRoute
   PIndexRoute: typeof PIndexRoute
@@ -680,6 +700,7 @@ const PRouteChildren: PRouteChildren = {
   PConfiguracionRoute: PConfiguracionRoute,
   PMorosidadRoute: PMorosidadRoute,
   PNuevoCreditoRoute: PNuevoCreditoRoute,
+  PPagosRoute: PPagosRoute,
   PReportesRoute: PReportesRoute,
   PVouchersRoute: PVouchersRoute,
   PIndexRoute: PIndexRoute,
