@@ -30,11 +30,11 @@ const clientesRaw: C[] = [
   ["43219876", "Torres Vargas", "Miguel Ángel", "1982-01-30", "912345678", "Mz. B Lt. 12, Villa El Salvador", "Paradero 5", "Venta de menú", "normal"],
   ["46543210", "Ccori Huanca", "Luz Marina", "1988-06-17", "934567812", "Jr. Huáscar 432, Independencia", "Detrás de la iglesia", "Venta de ropa", "perdida"],
   ["42345671", "Ramos Salazar", "José Luis", "1975-09-05", "978123456", "Av. Túpac Amaru 3010, Carabayllo", "Grifo Primax", "Ferretería", "normal"],
-  ["48765432", "Chávez Paredes", "Ana María", "1993-12-11", "965432187", "Calle Sol 17, Ate", "Losa deportiva", "Peluquería", "potencial"],
+  ["48765432", "Chávez Paredes", "Ana María", "1993-12-11", "965432187", "Calle Sol 17, Ate", "Losa deportiva", "Peluquería", "normal"],
   ["44112233", "Quispe Apaza", "Pedro Pablo", "1980-04-08", "923456781", "Jr. Ayacucho 560, Cercado", "Mercado Central", "Venta de abarrotes", "normal"],
-  ["45667788", "Gutiérrez Soto", "Elena Patricia", "1987-08-19", "998877665", "Av. Universitaria 2201, Los Olivos", "Frente a Plaza Norte", "Juguería", "perdida"],
+  ["45667788", "Gutiérrez Soto", "Elena Patricia", "1987-08-19", "998877665", "Av. Universitaria 2201, Los Olivos", "Frente a Plaza Norte", "Juguería", "potencial"],
   ["40998877", "Espinoza Lara", "Raúl Alberto", "1972-02-26", "987001122", "Mz. K Lt. 4, Puente Piedra", "Cruce con Panamericana", "Mototaxi", "normal"],
-  ["47332211", "Vílchez Cruz", "Sofía Isabel", "1995-05-03", "955667788", "Calle Las Flores 330, SMP", "Parque Zonal", "Venta de golosinas", "potencial"],
+  ["47332211", "Vílchez Cruz", "Sofía Isabel", "1995-05-03", "955667788", "Calle Las Flores 330, SMP", "Parque Zonal", "Venta de golosinas", "normal"],
   ["43556677", "Paucar Ticona", "Hugo Martín", "1984-10-15", "944332211", "Jr. Junín 77, Rímac", "Puente Trujillo", "Zapatería", "normal"],
 ];
 
@@ -62,7 +62,7 @@ const creditosRaw: K[] = [
   [1, "diario", 3000, 30, "2026-11-10", "r1", "vigente", 18],
   [2, "semanal", 8000, 12, "2026-09-15", "r1", "vigente", 7],
   [3, "quincenal", 12000, 8, "2026-08-01", "r2", "vigente", 7],
-  [4, "diario", 2000, 40, "2026-10-10", "r1", "vigente", 15],
+  [4, "diario", 2000, 40, "2026-09-01", "r1", "vigente", 15],
   [5, "semanal", 18000, 20, "2026-10-01", "r2", "vigente", 8],
   [7, "quincenal", 6000, 6, "2026-10-20", null, "vigente", 2],
   [8, "diario", 4000, 30, "2026-10-25", "r2", "vigente", 10],

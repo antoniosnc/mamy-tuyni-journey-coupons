@@ -3,7 +3,7 @@ import type { Cliente, Db } from "./types";
 
 /** Days late at which a client moves to Problema Potencial and Pérdida. */
 export const UMBRAL_POTENCIAL = 9;
-export const UMBRAL_PERDIDA = 31;
+export const UMBRAL_PERDIDA = 61;
 
 export function clasificarPorAtraso(dias: number): Clasificacion {
   if (dias >= UMBRAL_PERDIDA) return "perdida";

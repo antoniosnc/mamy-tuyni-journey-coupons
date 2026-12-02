@@ -53,7 +53,7 @@ describe("mantenimiento de clientes", () => {
     expect(bloqueoDesactivar(seedDb(), "cl7")).toBeNull();
   });
   it("clasificación según días de atraso", () => {
-    expect([0, 8, 9, 30, 31].map(clasificarPorAtraso)).toEqual(["normal", "normal", "potencial", "potencial", "perdida"]);
+    expect([0, 8, 9, 60, 61].map(clasificarPorAtraso)).toEqual(["normal", "normal", "potencial", "potencial", "perdida"]);
   });
   it("recuperador ve los que registró y los de sus créditos", () => {
     const ids = clientesVisibles(seedDb(), { rol: "recuperador", id: "r1" }).map((c) => c.id);
