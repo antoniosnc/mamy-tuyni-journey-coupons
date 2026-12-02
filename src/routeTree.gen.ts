@@ -14,12 +14,28 @@ import { Route as CRouteImport } from './routes/c'
 import { Route as CambiarClaveRouteImport } from './routes/cambiar-clave'
 import { Route as PRouteImport } from './routes/p'
 import { Route as RRouteImport } from './routes/r'
+import { Route as CIndexRouteImport } from './routes/c.index'
+import { Route as CuponeraIdRouteImport } from './routes/cuponera.$id'
 import { Route as PIndexRouteImport } from './routes/p.index'
+import { Route as PAprobacionRouteImport } from './routes/p.aprobacion'
+import { Route as PAsignacionRouteImport } from './routes/p.asignacion'
+import { Route as PCierresRouteImport } from './routes/p.cierres'
+import { Route as PMorosidadRouteImport } from './routes/p.morosidad'
 import { Route as PNuevoCreditoRouteImport } from './routes/p.nuevo-credito'
+import { Route as PVouchersRouteImport } from './routes/p.vouchers'
+import { Route as RIndexRouteImport } from './routes/r.index'
+import { Route as RCajaRouteImport } from './routes/r.caja'
+import { Route as RCobrarRouteImport } from './routes/r.cobrar'
+import { Route as RProponerRouteImport } from './routes/r.proponer'
+import { Route as CCreditosIdRouteImport } from './routes/c.creditos.$id'
 import { Route as PClientesIndexRouteImport } from './routes/p.clientes.index'
 import { Route as PClientesIdRouteImport } from './routes/p.clientes.$id'
 import { Route as PCreditosIndexRouteImport } from './routes/p.creditos.index'
 import { Route as PCreditosIdRouteImport } from './routes/p.creditos.$id'
+import { Route as RClientesIndexRouteImport } from './routes/r.clientes.index'
+import { Route as RClientesIdRouteImport } from './routes/r.clientes.$id'
+import { Route as RClientesNuevoRouteImport } from './routes/r.clientes.nuevo'
+import { Route as RReciboIdRouteImport } from './routes/r.recibo.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,15 +62,75 @@ const RRoute = RRouteImport.update({
   path: '/r',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CIndexRoute = CIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CRoute,
+} as any)
+const CuponeraIdRoute = CuponeraIdRouteImport.update({
+  id: '/cuponera/$id',
+  path: '/cuponera/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PIndexRoute = PIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => PRoute,
+} as any)
+const PAprobacionRoute = PAprobacionRouteImport.update({
+  id: '/aprobacion',
+  path: '/aprobacion',
+  getParentRoute: () => PRoute,
+} as any)
+const PAsignacionRoute = PAsignacionRouteImport.update({
+  id: '/asignacion',
+  path: '/asignacion',
+  getParentRoute: () => PRoute,
+} as any)
+const PCierresRoute = PCierresRouteImport.update({
+  id: '/cierres',
+  path: '/cierres',
+  getParentRoute: () => PRoute,
+} as any)
+const PMorosidadRoute = PMorosidadRouteImport.update({
+  id: '/morosidad',
+  path: '/morosidad',
   getParentRoute: () => PRoute,
 } as any)
 const PNuevoCreditoRoute = PNuevoCreditoRouteImport.update({
   id: '/nuevo-credito',
   path: '/nuevo-credito',
   getParentRoute: () => PRoute,
+} as any)
+const PVouchersRoute = PVouchersRouteImport.update({
+  id: '/vouchers',
+  path: '/vouchers',
+  getParentRoute: () => PRoute,
+} as any)
+const RIndexRoute = RIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => RRoute,
+} as any)
+const RCajaRoute = RCajaRouteImport.update({
+  id: '/caja',
+  path: '/caja',
+  getParentRoute: () => RRoute,
+} as any)
+const RCobrarRoute = RCobrarRouteImport.update({
+  id: '/cobrar',
+  path: '/cobrar',
+  getParentRoute: () => RRoute,
+} as any)
+const RProponerRoute = RProponerRouteImport.update({
+  id: '/proponer',
+  path: '/proponer',
+  getParentRoute: () => RRoute,
+} as any)
+const CCreditosIdRoute = CCreditosIdRouteImport.update({
+  id: '/creditos/$id',
+  path: '/creditos/$id',
+  getParentRoute: () => CRoute,
 } as any)
 const PClientesIndexRoute = PClientesIndexRouteImport.update({
   id: '/clientes/',
@@ -76,45 +152,111 @@ const PCreditosIdRoute = PCreditosIdRouteImport.update({
   path: '/creditos/$id',
   getParentRoute: () => PRoute,
 } as any)
+const RClientesIndexRoute = RClientesIndexRouteImport.update({
+  id: '/clientes/',
+  path: '/clientes/',
+  getParentRoute: () => RRoute,
+} as any)
+const RClientesIdRoute = RClientesIdRouteImport.update({
+  id: '/clientes/$id',
+  path: '/clientes/$id',
+  getParentRoute: () => RRoute,
+} as any)
+const RClientesNuevoRoute = RClientesNuevoRouteImport.update({
+  id: '/clientes/nuevo',
+  path: '/clientes/nuevo',
+  getParentRoute: () => RRoute,
+} as any)
+const RReciboIdRoute = RReciboIdRouteImport.update({
+  id: '/recibo/$id',
+  path: '/recibo/$id',
+  getParentRoute: () => RRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/c': typeof CRoute
+  '/c': typeof CRouteWithChildren
   '/cambiar-clave': typeof CambiarClaveRoute
   '/p': typeof PRouteWithChildren
-  '/r': typeof RRoute
+  '/r': typeof RRouteWithChildren
+  '/cuponera/$id': typeof CuponeraIdRoute
+  '/p/aprobacion': typeof PAprobacionRoute
+  '/p/asignacion': typeof PAsignacionRoute
+  '/p/cierres': typeof PCierresRoute
+  '/p/morosidad': typeof PMorosidadRoute
   '/p/nuevo-credito': typeof PNuevoCreditoRoute
+  '/p/vouchers': typeof PVouchersRoute
+  '/r/caja': typeof RCajaRoute
+  '/r/cobrar': typeof RCobrarRoute
+  '/r/proponer': typeof RProponerRoute
+  '/c/': typeof CIndexRoute
   '/p/': typeof PIndexRoute
+  '/r/': typeof RIndexRoute
+  '/c/creditos/$id': typeof CCreditosIdRoute
   '/p/clientes/$id': typeof PClientesIdRoute
   '/p/creditos/$id': typeof PCreditosIdRoute
+  '/r/clientes/$id': typeof RClientesIdRoute
+  '/r/clientes/nuevo': typeof RClientesNuevoRoute
+  '/r/recibo/$id': typeof RReciboIdRoute
   '/p/clientes/': typeof PClientesIndexRoute
   '/p/creditos/': typeof PCreditosIndexRoute
+  '/r/clientes/': typeof RClientesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/c': typeof CRoute
   '/cambiar-clave': typeof CambiarClaveRoute
-  '/r': typeof RRoute
+  '/cuponera/$id': typeof CuponeraIdRoute
+  '/p/aprobacion': typeof PAprobacionRoute
+  '/p/asignacion': typeof PAsignacionRoute
+  '/p/cierres': typeof PCierresRoute
+  '/p/morosidad': typeof PMorosidadRoute
   '/p/nuevo-credito': typeof PNuevoCreditoRoute
+  '/p/vouchers': typeof PVouchersRoute
+  '/r/caja': typeof RCajaRoute
+  '/r/cobrar': typeof RCobrarRoute
+  '/r/proponer': typeof RProponerRoute
+  '/c': typeof CIndexRoute
   '/p': typeof PIndexRoute
+  '/r': typeof RIndexRoute
+  '/c/creditos/$id': typeof CCreditosIdRoute
   '/p/clientes/$id': typeof PClientesIdRoute
   '/p/creditos/$id': typeof PCreditosIdRoute
+  '/r/clientes/$id': typeof RClientesIdRoute
+  '/r/clientes/nuevo': typeof RClientesNuevoRoute
+  '/r/recibo/$id': typeof RReciboIdRoute
   '/p/clientes': typeof PClientesIndexRoute
   '/p/creditos': typeof PCreditosIndexRoute
+  '/r/clientes': typeof RClientesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/c': typeof CRoute
+  '/c': typeof CRouteWithChildren
   '/cambiar-clave': typeof CambiarClaveRoute
   '/p': typeof PRouteWithChildren
-  '/r': typeof RRoute
+  '/r': typeof RRouteWithChildren
+  '/cuponera/$id': typeof CuponeraIdRoute
+  '/p/aprobacion': typeof PAprobacionRoute
+  '/p/asignacion': typeof PAsignacionRoute
+  '/p/cierres': typeof PCierresRoute
+  '/p/morosidad': typeof PMorosidadRoute
   '/p/nuevo-credito': typeof PNuevoCreditoRoute
+  '/p/vouchers': typeof PVouchersRoute
+  '/r/caja': typeof RCajaRoute
+  '/r/cobrar': typeof RCobrarRoute
+  '/r/proponer': typeof RProponerRoute
+  '/c/': typeof CIndexRoute
   '/p/': typeof PIndexRoute
+  '/r/': typeof RIndexRoute
+  '/c/creditos/$id': typeof CCreditosIdRoute
   '/p/clientes/$id': typeof PClientesIdRoute
   '/p/creditos/$id': typeof PCreditosIdRoute
+  '/r/clientes/$id': typeof RClientesIdRoute
+  '/r/clientes/nuevo': typeof RClientesNuevoRoute
+  '/r/recibo/$id': typeof RReciboIdRoute
   '/p/clientes/': typeof PClientesIndexRoute
   '/p/creditos/': typeof PCreditosIndexRoute
+  '/r/clientes/': typeof RClientesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -124,24 +266,54 @@ export interface FileRouteTypes {
     | '/cambiar-clave'
     | '/p'
     | '/r'
+    | '/cuponera/$id'
+    | '/p/aprobacion'
+    | '/p/asignacion'
+    | '/p/cierres'
+    | '/p/morosidad'
     | '/p/nuevo-credito'
+    | '/p/vouchers'
+    | '/r/caja'
+    | '/r/cobrar'
+    | '/r/proponer'
+    | '/c/'
     | '/p/'
+    | '/r/'
+    | '/c/creditos/$id'
     | '/p/clientes/$id'
     | '/p/creditos/$id'
+    | '/r/clientes/$id'
+    | '/r/clientes/nuevo'
+    | '/r/recibo/$id'
     | '/p/clientes/'
     | '/p/creditos/'
+    | '/r/clientes/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/c'
     | '/cambiar-clave'
-    | '/r'
+    | '/cuponera/$id'
+    | '/p/aprobacion'
+    | '/p/asignacion'
+    | '/p/cierres'
+    | '/p/morosidad'
     | '/p/nuevo-credito'
+    | '/p/vouchers'
+    | '/r/caja'
+    | '/r/cobrar'
+    | '/r/proponer'
+    | '/c'
     | '/p'
+    | '/r'
+    | '/c/creditos/$id'
     | '/p/clientes/$id'
     | '/p/creditos/$id'
+    | '/r/clientes/$id'
+    | '/r/clientes/nuevo'
+    | '/r/recibo/$id'
     | '/p/clientes'
     | '/p/creditos'
+    | '/r/clientes'
   id:
     | '__root__'
     | '/'
@@ -149,20 +321,37 @@ export interface FileRouteTypes {
     | '/cambiar-clave'
     | '/p'
     | '/r'
+    | '/cuponera/$id'
+    | '/p/aprobacion'
+    | '/p/asignacion'
+    | '/p/cierres'
+    | '/p/morosidad'
     | '/p/nuevo-credito'
+    | '/p/vouchers'
+    | '/r/caja'
+    | '/r/cobrar'
+    | '/r/proponer'
+    | '/c/'
     | '/p/'
+    | '/r/'
+    | '/c/creditos/$id'
     | '/p/clientes/$id'
     | '/p/creditos/$id'
+    | '/r/clientes/$id'
+    | '/r/clientes/nuevo'
+    | '/r/recibo/$id'
     | '/p/clientes/'
     | '/p/creditos/'
+    | '/r/clientes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  CRoute: typeof CRoute
+  CRoute: typeof CRouteWithChildren
   CambiarClaveRoute: typeof CambiarClaveRoute
   PRoute: typeof PRouteWithChildren
-  RRoute: typeof RRoute
+  RRoute: typeof RRouteWithChildren
+  CuponeraIdRoute: typeof CuponeraIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -202,11 +391,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/c/': {
+      id: '/c/'
+      path: '/'
+      fullPath: '/c/'
+      preLoaderRoute: typeof CIndexRouteImport
+      parentRoute: typeof CRoute
+    }
+    '/cuponera/$id': {
+      id: '/cuponera/$id'
+      path: '/cuponera/$id'
+      fullPath: '/cuponera/$id'
+      preLoaderRoute: typeof CuponeraIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/p/': {
       id: '/p/'
       path: '/'
       fullPath: '/p/'
       preLoaderRoute: typeof PIndexRouteImport
+      parentRoute: typeof PRoute
+    }
+    '/p/aprobacion': {
+      id: '/p/aprobacion'
+      path: '/aprobacion'
+      fullPath: '/p/aprobacion'
+      preLoaderRoute: typeof PAprobacionRouteImport
+      parentRoute: typeof PRoute
+    }
+    '/p/asignacion': {
+      id: '/p/asignacion'
+      path: '/asignacion'
+      fullPath: '/p/asignacion'
+      preLoaderRoute: typeof PAsignacionRouteImport
+      parentRoute: typeof PRoute
+    }
+    '/p/cierres': {
+      id: '/p/cierres'
+      path: '/cierres'
+      fullPath: '/p/cierres'
+      preLoaderRoute: typeof PCierresRouteImport
+      parentRoute: typeof PRoute
+    }
+    '/p/morosidad': {
+      id: '/p/morosidad'
+      path: '/morosidad'
+      fullPath: '/p/morosidad'
+      preLoaderRoute: typeof PMorosidadRouteImport
       parentRoute: typeof PRoute
     }
     '/p/nuevo-credito': {
@@ -215,6 +446,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/p/nuevo-credito'
       preLoaderRoute: typeof PNuevoCreditoRouteImport
       parentRoute: typeof PRoute
+    }
+    '/p/vouchers': {
+      id: '/p/vouchers'
+      path: '/vouchers'
+      fullPath: '/p/vouchers'
+      preLoaderRoute: typeof PVouchersRouteImport
+      parentRoute: typeof PRoute
+    }
+    '/r/': {
+      id: '/r/'
+      path: '/'
+      fullPath: '/r/'
+      preLoaderRoute: typeof RIndexRouteImport
+      parentRoute: typeof RRoute
+    }
+    '/r/caja': {
+      id: '/r/caja'
+      path: '/caja'
+      fullPath: '/r/caja'
+      preLoaderRoute: typeof RCajaRouteImport
+      parentRoute: typeof RRoute
+    }
+    '/r/cobrar': {
+      id: '/r/cobrar'
+      path: '/cobrar'
+      fullPath: '/r/cobrar'
+      preLoaderRoute: typeof RCobrarRouteImport
+      parentRoute: typeof RRoute
+    }
+    '/r/proponer': {
+      id: '/r/proponer'
+      path: '/proponer'
+      fullPath: '/r/proponer'
+      preLoaderRoute: typeof RProponerRouteImport
+      parentRoute: typeof RRoute
+    }
+    '/c/creditos/$id': {
+      id: '/c/creditos/$id'
+      path: '/creditos/$id'
+      fullPath: '/c/creditos/$id'
+      preLoaderRoute: typeof CCreditosIdRouteImport
+      parentRoute: typeof CRoute
     }
     '/p/clientes/': {
       id: '/p/clientes/'
@@ -244,11 +517,56 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PCreditosIdRouteImport
       parentRoute: typeof PRoute
     }
+    '/r/clientes/': {
+      id: '/r/clientes/'
+      path: '/clientes'
+      fullPath: '/r/clientes/'
+      preLoaderRoute: typeof RClientesIndexRouteImport
+      parentRoute: typeof RRoute
+    }
+    '/r/clientes/$id': {
+      id: '/r/clientes/$id'
+      path: '/clientes/$id'
+      fullPath: '/r/clientes/$id'
+      preLoaderRoute: typeof RClientesIdRouteImport
+      parentRoute: typeof RRoute
+    }
+    '/r/clientes/nuevo': {
+      id: '/r/clientes/nuevo'
+      path: '/clientes/nuevo'
+      fullPath: '/r/clientes/nuevo'
+      preLoaderRoute: typeof RClientesNuevoRouteImport
+      parentRoute: typeof RRoute
+    }
+    '/r/recibo/$id': {
+      id: '/r/recibo/$id'
+      path: '/recibo/$id'
+      fullPath: '/r/recibo/$id'
+      preLoaderRoute: typeof RReciboIdRouteImport
+      parentRoute: typeof RRoute
+    }
   }
 }
 
+interface CRouteChildren {
+  CIndexRoute: typeof CIndexRoute
+  CCreditosIdRoute: typeof CCreditosIdRoute
+}
+
+const CRouteChildren: CRouteChildren = {
+  CIndexRoute: CIndexRoute,
+  CCreditosIdRoute: CCreditosIdRoute,
+}
+
+const CRouteWithChildren = CRoute._addFileChildren(CRouteChildren)
+
 interface PRouteChildren {
+  PAprobacionRoute: typeof PAprobacionRoute
+  PAsignacionRoute: typeof PAsignacionRoute
+  PCierresRoute: typeof PCierresRoute
+  PMorosidadRoute: typeof PMorosidadRoute
   PNuevoCreditoRoute: typeof PNuevoCreditoRoute
+  PVouchersRoute: typeof PVouchersRoute
   PIndexRoute: typeof PIndexRoute
   PClientesIdRoute: typeof PClientesIdRoute
   PCreditosIdRoute: typeof PCreditosIdRoute
@@ -257,7 +575,12 @@ interface PRouteChildren {
 }
 
 const PRouteChildren: PRouteChildren = {
+  PAprobacionRoute: PAprobacionRoute,
+  PAsignacionRoute: PAsignacionRoute,
+  PCierresRoute: PCierresRoute,
+  PMorosidadRoute: PMorosidadRoute,
   PNuevoCreditoRoute: PNuevoCreditoRoute,
+  PVouchersRoute: PVouchersRoute,
   PIndexRoute: PIndexRoute,
   PClientesIdRoute: PClientesIdRoute,
   PCreditosIdRoute: PCreditosIdRoute,
@@ -267,12 +590,37 @@ const PRouteChildren: PRouteChildren = {
 
 const PRouteWithChildren = PRoute._addFileChildren(PRouteChildren)
 
+interface RRouteChildren {
+  RCajaRoute: typeof RCajaRoute
+  RCobrarRoute: typeof RCobrarRoute
+  RProponerRoute: typeof RProponerRoute
+  RIndexRoute: typeof RIndexRoute
+  RClientesIdRoute: typeof RClientesIdRoute
+  RClientesNuevoRoute: typeof RClientesNuevoRoute
+  RReciboIdRoute: typeof RReciboIdRoute
+  RClientesIndexRoute: typeof RClientesIndexRoute
+}
+
+const RRouteChildren: RRouteChildren = {
+  RCajaRoute: RCajaRoute,
+  RCobrarRoute: RCobrarRoute,
+  RProponerRoute: RProponerRoute,
+  RIndexRoute: RIndexRoute,
+  RClientesIdRoute: RClientesIdRoute,
+  RClientesNuevoRoute: RClientesNuevoRoute,
+  RReciboIdRoute: RReciboIdRoute,
+  RClientesIndexRoute: RClientesIndexRoute,
+}
+
+const RRouteWithChildren = RRoute._addFileChildren(RRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  CRoute: CRoute,
+  CRoute: CRouteWithChildren,
   CambiarClaveRoute: CambiarClaveRoute,
   PRoute: PRouteWithChildren,
-  RRoute: RRoute,
+  RRoute: RRouteWithChildren,
+  CuponeraIdRoute: CuponeraIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

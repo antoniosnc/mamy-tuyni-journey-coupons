@@ -25,13 +25,15 @@ function Login() {
   const listo = useListo();
   const nav = useNavigate();
   const [sel, setSel] = useState<Rol>("prestamista");
-  const demo = DEMOS.find((d) => d.rol === sel)!;
+  const demo = DEMOS.find((d) => d.rol === sel);
+  if (!demo) return null;
 
   const entrar = () => {
     if (sel === "prestamista") { setSesion({ rol: sel, id: "admin" }); void nav({ to: "/p" }); }
     else if (sel === "recuperador") { setSesion({ rol: sel, id: "r1" }); void nav({ to: "/r" }); }
     else {
-      const c = db.clientes.find((x) => x.dni === "45678912")!;
+      const c = db.clientes.find((x) => x.dni === "45678912");
+      if (!c) return;
       setSesion({ rol: sel, id: c.id });
       void nav({ to: c.claveCambiada ? "/c" : "/cambiar-clave" });
     }

@@ -3,7 +3,11 @@ import { getDb, update } from "./store";
 import type { Cliente, Credito, Db, Pago } from "./types";
 
 export const nombreCliente = (c: Cliente | undefined) => (c ? `${c.apellidos}, ${c.nombres}` : "—");
-export const producto = (db: Db, id: ProductoId) => db.productos.find((p) => p.id === id)!;
+export const producto = (db: Db, id: ProductoId) => {
+  const p = db.productos.find((p) => p.id === id);
+  if (!p) throw new Error("Producto no encontrado");
+  return p;
+};
 export const nombreRec = (db: Db, id: string | null) => (id ? db.recuperadores.find((r) => r.id === id)?.nombre ?? "—" : "Sin asignar");
 
 export function infoCredito(db: Db, c: Credito) {
@@ -66,7 +70,8 @@ export const cancelarCredito = (id: string) => mutCredito(id, (c) => { c.estado 
 
 export function renovar(id: string): string {
   const db = getDb();
-  const c = db.creditos.find((x) => x.id === id)!;
+  const c = db.creditos.find((x) => x.id === id);
+  if (!c) throw new Error("Crédito no encontrado");
   mutCredito(id, (x) => { x.estado = "renovado"; });
   return crearCredito({ clienteId: c.clienteId, producto: c.producto, monto: c.monto, tea: c.tea, nCuotas: c.nCuotas, modalidad: c.modalidad, recuperadorId: c.recuperadorId ?? "r1", desembolso: TODAY }, null);
 }
@@ -82,8 +87,9 @@ export function asignar(ids: string[], rec: string, motivo: string) {
 }
 
 function aplicar(d: Db, pago: Pago) {
-  const c = d.creditos.find((x) => x.id === pago.creditoId)!;
-  const p = d.productos.find((x) => x.id === c.producto)!;
+  const c = d.creditos.find((x) => x.id === pago.creditoId);
+  if (!c) throw new Error("Crédito no encontrado");
+  const p = producto(d, c.producto);
   const r = aplicarPago(c.cuotas, pago.monto, p.tasaMora);
   c.cuotas = r.cuotas;
   pago.mora = r.moraPagada;

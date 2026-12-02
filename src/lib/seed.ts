@@ -18,7 +18,7 @@ export const productosSeed: Producto[] = [
 
 const fotos = [n1.url, n2.url, n3.url];
 
-type C = [string, string, string, string, string, string, string, Clasificacion];
+type C = [string, string, string, string, string, string, string, string, Clasificacion];
 const clientesRaw: C[] = [
   ["45678912", "Huamán Quispe", "Rosa Elena", "1985-03-14", "987654321", "Jr. Las Begonias 245, San Juan de Lurigancho", "Frente al mercado Santa Rosa", "Bodega", "normal"],
   ["41237856", "Mamani Condori", "Julio César", "1979-07-02", "956123478", "Av. Próceres 1120, SJL", "Al costado de la farmacia", "Puesto de frutas", "normal"],
@@ -73,12 +73,14 @@ function build(): Db {
   const pagos: Pago[] = [];
   creditosRaw.slice(0, 15).forEach((k, idx) => {
     const [ci, pid, monto, n, des, rec, estado, pagadas] = k;
-    const p = productosSeed.find((x) => x.id === pid)!;
+    const p = productosSeed.find((x) => x.id === pid);
+    if (!p) return;
     const tea = findRate(p.rangos, monto)?.tea ?? 0.5;
     let cuotas = buildSchedule(monto, tea, des, dueDates(des, n, p.periodo, "todos", []));
     const id = creditCode(idx + 1);
     for (let j = 0; j < pagadas && j < cuotas.length; j++) {
-      const c = cuotas[j]!;
+      const c = cuotas[j];
+      if (!c) continue;
       const res = aplicarPago(cuotas, c.cuota - c.pagado, 0, c.fecha);
       cuotas = res.cuotas;
       pagos.push({

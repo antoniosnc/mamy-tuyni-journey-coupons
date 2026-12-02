@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Prototype architecture
+- Keep this explicitly requested demonstration frontend-only, with deterministic seed data and browser-local demo state; no real authentication or shared storage is implied.
+- Use separate TanStack leaf routes under role-specific layouts; menu filtering and demo guards prevent accidental cross-profile navigation.
+- Keep financial calculations in pure client-safe helpers with concrete tests; screen actions update a shared prototype store.
