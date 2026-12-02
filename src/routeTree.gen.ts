@@ -32,12 +32,15 @@ import { Route as RProponerRouteImport } from './routes/r.proponer'
 import { Route as CCreditosIdRouteImport } from './routes/c.creditos.$id'
 import { Route as PClientesIndexRouteImport } from './routes/p.clientes.index'
 import { Route as PClientesIdRouteImport } from './routes/p.clientes.$id'
+import { Route as PClientesNuevoRouteImport } from './routes/p.clientes.nuevo'
 import { Route as PCreditosIndexRouteImport } from './routes/p.creditos.index'
 import { Route as PCreditosIdRouteImport } from './routes/p.creditos.$id'
 import { Route as RClientesIndexRouteImport } from './routes/r.clientes.index'
 import { Route as RClientesIdRouteImport } from './routes/r.clientes.$id'
 import { Route as RClientesNuevoRouteImport } from './routes/r.clientes.nuevo'
 import { Route as RReciboIdRouteImport } from './routes/r.recibo.$id'
+import { Route as PClientesIdEditarRouteImport } from './routes/p.clientes.$id_.editar'
+import { Route as RClientesIdEditarRouteImport } from './routes/r.clientes.$id_.editar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -154,6 +157,11 @@ const PClientesIdRoute = PClientesIdRouteImport.update({
   path: '/clientes/$id',
   getParentRoute: () => PRoute,
 } as any)
+const PClientesNuevoRoute = PClientesNuevoRouteImport.update({
+  id: '/clientes/nuevo',
+  path: '/clientes/nuevo',
+  getParentRoute: () => PRoute,
+} as any)
 const PCreditosIndexRoute = PCreditosIndexRouteImport.update({
   id: '/creditos/',
   path: '/creditos/',
@@ -184,6 +192,16 @@ const RReciboIdRoute = RReciboIdRouteImport.update({
   path: '/recibo/$id',
   getParentRoute: () => RRoute,
 } as any)
+const PClientesIdEditarRoute = PClientesIdEditarRouteImport.update({
+  id: '/clientes/$id_/editar',
+  path: '/clientes/$id/editar',
+  getParentRoute: () => PRoute,
+} as any)
+const RClientesIdEditarRoute = RClientesIdEditarRouteImport.update({
+  id: '/clientes/$id_/editar',
+  path: '/clientes/$id/editar',
+  getParentRoute: () => RRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -208,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/r/': typeof RIndexRoute
   '/c/creditos/$id': typeof CCreditosIdRoute
   '/p/clientes/$id': typeof PClientesIdRoute
+  '/p/clientes/nuevo': typeof PClientesNuevoRoute
   '/p/creditos/$id': typeof PCreditosIdRoute
   '/r/clientes/$id': typeof RClientesIdRoute
   '/r/clientes/nuevo': typeof RClientesNuevoRoute
@@ -215,6 +234,8 @@ export interface FileRoutesByFullPath {
   '/p/clientes/': typeof PClientesIndexRoute
   '/p/creditos/': typeof PCreditosIndexRoute
   '/r/clientes/': typeof RClientesIndexRoute
+  '/p/clientes/$id/editar': typeof PClientesIdEditarRoute
+  '/r/clientes/$id/editar': typeof RClientesIdEditarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -236,6 +257,7 @@ export interface FileRoutesByTo {
   '/r': typeof RIndexRoute
   '/c/creditos/$id': typeof CCreditosIdRoute
   '/p/clientes/$id': typeof PClientesIdRoute
+  '/p/clientes/nuevo': typeof PClientesNuevoRoute
   '/p/creditos/$id': typeof PCreditosIdRoute
   '/r/clientes/$id': typeof RClientesIdRoute
   '/r/clientes/nuevo': typeof RClientesNuevoRoute
@@ -243,6 +265,8 @@ export interface FileRoutesByTo {
   '/p/clientes': typeof PClientesIndexRoute
   '/p/creditos': typeof PCreditosIndexRoute
   '/r/clientes': typeof RClientesIndexRoute
+  '/p/clientes/$id/editar': typeof PClientesIdEditarRoute
+  '/r/clientes/$id/editar': typeof RClientesIdEditarRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -268,6 +292,7 @@ export interface FileRoutesById {
   '/r/': typeof RIndexRoute
   '/c/creditos/$id': typeof CCreditosIdRoute
   '/p/clientes/$id': typeof PClientesIdRoute
+  '/p/clientes/nuevo': typeof PClientesNuevoRoute
   '/p/creditos/$id': typeof PCreditosIdRoute
   '/r/clientes/$id': typeof RClientesIdRoute
   '/r/clientes/nuevo': typeof RClientesNuevoRoute
@@ -275,6 +300,8 @@ export interface FileRoutesById {
   '/p/clientes/': typeof PClientesIndexRoute
   '/p/creditos/': typeof PCreditosIndexRoute
   '/r/clientes/': typeof RClientesIndexRoute
+  '/p/clientes/$id_/editar': typeof PClientesIdEditarRoute
+  '/r/clientes/$id_/editar': typeof RClientesIdEditarRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -301,6 +328,7 @@ export interface FileRouteTypes {
     | '/r/'
     | '/c/creditos/$id'
     | '/p/clientes/$id'
+    | '/p/clientes/nuevo'
     | '/p/creditos/$id'
     | '/r/clientes/$id'
     | '/r/clientes/nuevo'
@@ -308,6 +336,8 @@ export interface FileRouteTypes {
     | '/p/clientes/'
     | '/p/creditos/'
     | '/r/clientes/'
+    | '/p/clientes/$id/editar'
+    | '/r/clientes/$id/editar'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -329,6 +359,7 @@ export interface FileRouteTypes {
     | '/r'
     | '/c/creditos/$id'
     | '/p/clientes/$id'
+    | '/p/clientes/nuevo'
     | '/p/creditos/$id'
     | '/r/clientes/$id'
     | '/r/clientes/nuevo'
@@ -336,6 +367,8 @@ export interface FileRouteTypes {
     | '/p/clientes'
     | '/p/creditos'
     | '/r/clientes'
+    | '/p/clientes/$id/editar'
+    | '/r/clientes/$id/editar'
   id:
     | '__root__'
     | '/'
@@ -360,6 +393,7 @@ export interface FileRouteTypes {
     | '/r/'
     | '/c/creditos/$id'
     | '/p/clientes/$id'
+    | '/p/clientes/nuevo'
     | '/p/creditos/$id'
     | '/r/clientes/$id'
     | '/r/clientes/nuevo'
@@ -367,6 +401,8 @@ export interface FileRouteTypes {
     | '/p/clientes/'
     | '/p/creditos/'
     | '/r/clientes/'
+    | '/p/clientes/$id_/editar'
+    | '/r/clientes/$id_/editar'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -541,6 +577,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PClientesIdRouteImport
       parentRoute: typeof PRoute
     }
+    '/p/clientes/nuevo': {
+      id: '/p/clientes/nuevo'
+      path: '/clientes/nuevo'
+      fullPath: '/p/clientes/nuevo'
+      preLoaderRoute: typeof PClientesNuevoRouteImport
+      parentRoute: typeof PRoute
+    }
     '/p/creditos/': {
       id: '/p/creditos/'
       path: '/creditos'
@@ -583,6 +626,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RReciboIdRouteImport
       parentRoute: typeof RRoute
     }
+    '/p/clientes/$id_/editar': {
+      id: '/p/clientes/$id_/editar'
+      path: '/clientes/$id/editar'
+      fullPath: '/p/clientes/$id/editar'
+      preLoaderRoute: typeof PClientesIdEditarRouteImport
+      parentRoute: typeof PRoute
+    }
+    '/r/clientes/$id_/editar': {
+      id: '/r/clientes/$id_/editar'
+      path: '/clientes/$id/editar'
+      fullPath: '/r/clientes/$id/editar'
+      preLoaderRoute: typeof RClientesIdEditarRouteImport
+      parentRoute: typeof RRoute
+    }
   }
 }
 
@@ -609,9 +666,11 @@ interface PRouteChildren {
   PVouchersRoute: typeof PVouchersRoute
   PIndexRoute: typeof PIndexRoute
   PClientesIdRoute: typeof PClientesIdRoute
+  PClientesNuevoRoute: typeof PClientesNuevoRoute
   PCreditosIdRoute: typeof PCreditosIdRoute
   PClientesIndexRoute: typeof PClientesIndexRoute
   PCreditosIndexRoute: typeof PCreditosIndexRoute
+  PClientesIdEditarRoute: typeof PClientesIdEditarRoute
 }
 
 const PRouteChildren: PRouteChildren = {
@@ -625,9 +684,11 @@ const PRouteChildren: PRouteChildren = {
   PVouchersRoute: PVouchersRoute,
   PIndexRoute: PIndexRoute,
   PClientesIdRoute: PClientesIdRoute,
+  PClientesNuevoRoute: PClientesNuevoRoute,
   PCreditosIdRoute: PCreditosIdRoute,
   PClientesIndexRoute: PClientesIndexRoute,
   PCreditosIndexRoute: PCreditosIndexRoute,
+  PClientesIdEditarRoute: PClientesIdEditarRoute,
 }
 
 const PRouteWithChildren = PRoute._addFileChildren(PRouteChildren)
@@ -641,6 +702,7 @@ interface RRouteChildren {
   RClientesNuevoRoute: typeof RClientesNuevoRoute
   RReciboIdRoute: typeof RReciboIdRoute
   RClientesIndexRoute: typeof RClientesIndexRoute
+  RClientesIdEditarRoute: typeof RClientesIdEditarRoute
 }
 
 const RRouteChildren: RRouteChildren = {
@@ -652,6 +714,7 @@ const RRouteChildren: RRouteChildren = {
   RClientesNuevoRoute: RClientesNuevoRoute,
   RReciboIdRoute: RReciboIdRoute,
   RClientesIndexRoute: RClientesIndexRoute,
+  RClientesIdEditarRoute: RClientesIdEditarRoute,
 }
 
 const RRouteWithChildren = RRoute._addFileChildren(RRouteChildren)

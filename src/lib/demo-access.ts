@@ -11,5 +11,5 @@ export function clientesVisibles(db: Db, sesion: Sesion | null): Cliente[] {
   if (sesion.rol === "prestamista") return db.clientes;
   if (sesion.rol === "cliente") return db.clientes.filter((c) => c.id === sesion.id);
   const ids = new Set(creditosVisibles(db, sesion).map((c) => c.clienteId));
-  return db.clientes.filter((c) => ids.has(c.id) || !db.creditos.some((k) => k.clienteId === c.id));
+  return db.clientes.filter((c) => ids.has(c.id) || c.registradoPor === sesion.id);
 }

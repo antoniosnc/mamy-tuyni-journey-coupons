@@ -3,7 +3,7 @@ import type { Db, Rol, Sesion, Usuario } from "./types";
 export const PERFIL_LABEL: Record<Rol, string> = { prestamista: "Prestamista", recuperador: "Recuperador", cliente: "Cliente" };
 export const CLAVE_DEMO = "demo1234";
 
-/** Keeps a demo user for every collector and client so login and profile assignment share one list. */
+/** Keeps a demo user for every collector, links client users by DNI, so login and profile assignment share one list. */
 export function sincronizarUsuarios(d: Db): Db {
   d.usuarios ??= [];
   if (!d.usuarios.some((u) => u.perfiles.includes("prestamista"))) {
@@ -16,10 +16,8 @@ export function sincronizarUsuarios(d: Db): Db {
     if (!u.perfiles.includes("recuperador")) u.perfiles.push("recuperador");
   }
   for (const c of d.clientes) {
-    let u = d.usuarios.find((x) => x.clienteId === c.id) ?? d.usuarios.find((x) => x.usuario === c.dni);
-    if (!u) { u = { id: `u-${c.id}`, usuario: c.dni, nombre: `${c.nombres} ${c.apellidos}`, clave: CLAVE_DEMO, activo: true, perfiles: [], recuperadorId: null, clienteId: null }; d.usuarios.push(u); }
-    u.clienteId = c.id;
-    if (!u.perfiles.includes("cliente")) u.perfiles.push("cliente");
+    const u = d.usuarios.find((x) => x.clienteId === c.id) ?? d.usuarios.find((x) => x.usuario === c.dni && x.perfiles.includes("cliente"));
+    if (u) u.clienteId = c.id;
   }
   return d;
 }
@@ -91,3 +89,20 @@ export const PERMISOS: Record<Rol, { descripcion: string; permisos: string[] }> 
 };
 
 export const destino = (rol: Rol) => (rol === "prestamista" ? "/p" : rol === "recuperador" ? "/r" : "/c");
+
+export const usuarioCliente = (db: Db, clienteId: string) => db.usuarios.find((u) => u.clienteId === clienteId && u.perfiles.includes("cliente"));
+
+/** Creates a demo user; returns an error message or null. Uses the same rules as profile assignment. */
+export function crearUsuario(d: Db, datos: { usuario: string; nombre: string; perfiles: Rol[] }): string | null {
+  const usuario = datos.usuario.trim();
+  if (!usuario) return "Ingresa el usuario";
+  if (!datos.nombre.trim()) return "Ingresa el nombre";
+  if (!datos.perfiles.length) return "Elige al menos un perfil";
+  if (d.usuarios.some((u) => u.usuario.toLowerCase() === usuario.toLowerCase())) return "Ese usuario ya existe";
+  const prueba = structuredClone(d);
+  const id = `u${Date.now()}`;
+  prueba.usuarios.push({ id, usuario, nombre: datos.nombre.trim(), clave: CLAVE_DEMO, activo: true, perfiles: [], recuperadorId: null, clienteId: null });
+  for (const p of datos.perfiles) { const e = asignarPerfil(prueba, id, p); if (e) return e; }
+  Object.assign(d, prueba);
+  return null;
+}

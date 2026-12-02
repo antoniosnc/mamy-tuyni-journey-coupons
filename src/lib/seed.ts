@@ -1,4 +1,5 @@
 import { sincronizarUsuarios } from "./usuarios";
+import { normalizarClientes } from "./clientes";
 import n1 from "@/assets/negocio1.jpg.asset.json";
 import n2 from "@/assets/negocio2.jpg.asset.json";
 import n3 from "@/assets/negocio3.jpg.asset.json";
@@ -18,6 +19,8 @@ export const productosSeed: Producto[] = [
 ];
 
 const fotos = [n1.url, n2.url, n3.url];
+const dniSvg = (lado: string, linea1: string, linea2: string) =>
+  "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="316" height="200"><rect width="316" height="200" rx="14" fill="#e6f2f1"/><text x="16" y="28" font-family="sans-serif" font-size="13" font-weight="700" fill="#0f6b66">REPÚBLICA DEL PERÚ · DNI ${lado}</text><rect x="16" y="46" width="70" height="88" rx="6" fill="#c9dcda"/><text x="100" y="72" font-family="sans-serif" font-size="13" fill="#1f2a2a">${linea1}</text><text x="100" y="94" font-family="sans-serif" font-size="12" fill="#1f2a2a">${linea2}</text></svg>`);
 
 type C = [string, string, string, string, string, string, string, string, Clasificacion];
 const clientesRaw: C[] = [
@@ -39,7 +42,10 @@ const clientes: Cliente[] = clientesRaw.map((r, i) => ({
   id: `cl${i + 1}`,
   dni: r[0], apellidos: r[1], nombres: r[2], nacimiento: r[3], celular: r[4], direccion: r[5], referencia: r[6], negocio: r[7],
   clasificacion: r[8],
-  fotoDni: null,
+  fotoDni: dniSvg("ANVERSO", r[1].toUpperCase(), r[2].toUpperCase()),
+  fotoDniReverso: dniSvg("REVERSO", `DNI ${r[0]}`, r[5].slice(0, 30)),
+  activo: true,
+  registradoPor: i === 6 || i === 10 ? "r1" : null,
   fotoNegocio: fotos[i % 3] ?? null,
   lat: -12.0 - (i * 0.013) % 0.12,
   lng: -77.0 - (i * 0.017) % 0.09,
@@ -128,6 +134,7 @@ function build(): Db {
     ],
     usuarios: [
       { id: "u-admin", usuario: "admin", nombre: "Prestamista principal", clave: "demo1234", activo: true, perfiles: ["prestamista"], recuperadorId: null, clienteId: null },
+      ...clientes.slice(0, 6).map((c) => ({ id: `u-${c.id}`, usuario: c.dni, nombre: `${c.nombres} ${c.apellidos}`, clave: "demo1234", activo: true, perfiles: ["cliente" as const], recuperadorId: null, clienteId: c.id })),
       { id: "u-r2", usuario: "mquispe", nombre: "María Quispe", clave: "demo1234", activo: true, perfiles: ["recuperador", "prestamista"], recuperadorId: "r2", clienteId: null },
     ],
     seq: 15,
@@ -135,5 +142,5 @@ function build(): Db {
 }
 
 export function seedDb(): Db {
-  return sincronizarUsuarios(build());
+  return sincronizarUsuarios(normalizarClientes(build()));
 }

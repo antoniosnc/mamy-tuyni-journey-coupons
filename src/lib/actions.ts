@@ -43,6 +43,7 @@ export function crearCredito(n: NuevoCredito, propuestoPor: string | null): stri
   const db = getDb();
   const p = producto(db, n.producto);
   if (!p.activo) throw new Error("Este producto está inactivo. Selecciona un producto activo.");
+  if (db.clientes.find((c) => c.id === n.clienteId)?.activo === false) throw new Error("Este cliente está inactivo. Actívalo antes de crear un crédito.");
   const rango = findRate(p.rangos, n.monto);
   if (!rango || !Number.isInteger(n.nCuotas) || n.nCuotas < p.minCuotas || n.nCuotas > p.maxCuotas) throw new Error("Revisa el monto y las cuotas del producto.");
   n = { ...n, tea: rango.tea };
@@ -142,8 +143,11 @@ export function deudaRecuperador(db: Db, recId: string) {
   return round2(db.cierres.filter((c) => c.recuperadorId === recId && c.estado === "confirmado").reduce((s, c) => s + Math.max(0, c.sistema - c.entregado), 0));
 }
 
-export function registrarCliente(c: Omit<Cliente, "id" | "claveCambiada" | "clasificacion">): string {
+export function registrarCliente(c: Omit<Cliente, "id" | "claveCambiada" | "clasificacion" | "activo" | "registradoPor">, registradoPor: string | null): string {
   const id = `cl${Date.now()}`;
-  update((d) => { d.clientes.unshift({ ...c, id, clasificacion: "normal", claveCambiada: false }); });
+  update((d) => { d.clientes.unshift({ ...c, id, clasificacion: "normal", claveCambiada: false, activo: true, registradoPor }); });
   return id;
+}
+export function editarCliente(id: string, c: Omit<Cliente, "id" | "claveCambiada" | "clasificacion" | "activo" | "registradoPor">) {
+  update((d) => { const x = d.clientes.find((k) => k.id === id); if (x) Object.assign(x, c); });
 }

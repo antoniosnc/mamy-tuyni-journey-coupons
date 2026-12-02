@@ -40,13 +40,16 @@ export interface Cliente {
   direccion: string;
   referencia: string;
   negocio: string;
-  fotoDni: string | null;
+  fotoDni: string | null; // anverso
+  fotoDniReverso: string | null;
   fotoNegocio: string | null;
   lat: number;
   lng: number;
   referencias: Referencia[];
   clasificacion: Clasificacion;
   claveCambiada: boolean;
+  activo: boolean;
+  registradoPor: string | null; // recuperadorId; null = prestamista
 }
 
 export interface CambioRecuperador {

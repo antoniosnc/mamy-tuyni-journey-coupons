@@ -14,12 +14,13 @@ import { findRate, fmtMoney, TODAY, type Modalidad, type ProductoId } from "@/li
 
 const PASOS = ["Cliente", "Producto", "Monto", "Cuotas", "Modalidad", "Recuperador", "Cronograma", "Guardar"];
 
-export function CreditWizard({ propuestoPor, onSaved }: { propuestoPor: string | null; onSaved: (id: string) => void }) {
+export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propuestoPor: string | null; onSaved: (id: string) => void; clienteInicial?: string | undefined }) {
   const db = useDb();
   const sesion = useSesion();
-  const [paso, setPaso] = useState(0);
+  const inicial = clienteInicial && clientesVisibles(db, sesion).some((c) => c.id === clienteInicial && c.activo) ? clienteInicial : null;
+  const [paso, setPaso] = useState(inicial ? 1 : 0);
   const [q, setQ] = useState("");
-  const [clienteId, setClienteId] = useState<string | null>(null);
+  const [clienteId, setClienteId] = useState<string | null>(inicial);
   const [prod, setProd] = useState<ProductoId | null>(null);
   const [montoTxt, setMontoTxt] = useState("");
   const [nTxt, setNTxt] = useState("");
@@ -34,7 +35,7 @@ export function CreditWizard({ propuestoPor, onSaved }: { propuestoPor: string |
   const n = Number(nTxt);
   const nOk = !!p && Number.isInteger(n) && n >= p.minCuotas && n <= p.maxCuotas;
   const cliente = db.clientes.find((c) => c.id === clienteId);
-  const lista = clientesVisibles(db, sesion).filter((c) => `${c.dni} ${c.nombres} ${c.apellidos} ${c.celular}`.toLowerCase().includes(q.toLowerCase()));
+  const lista = clientesVisibles(db, sesion).filter((c) => c.activo && `${c.dni} ${c.nombres} ${c.apellidos} ${c.celular}`.toLowerCase().includes(q.toLowerCase()));
 
   const cuotas = useMemo(
     () => (p && rango && nOk ? previewSchedule(db, { producto: p.id, monto, tea: rango.tea, nCuotas: n, modalidad, desembolso }) : []),
