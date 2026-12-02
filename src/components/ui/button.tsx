@@ -9,6 +9,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        choice: "flex h-auto w-full flex-col items-stretch gap-1 whitespace-normal rounded-lg border-2 border-border bg-card p-4 text-left hover:border-primary/40",
         default: "bg-primary text-primary-foreground shadow hover:bg-primary/90",
         destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         outline:

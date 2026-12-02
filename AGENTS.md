@@ -33,3 +33,7 @@ use the editor.
 - Keep this explicitly requested demonstration frontend-only, with deterministic seed data and browser-local demo state; no real authentication or shared storage is implied.
 - Use separate TanStack leaf routes under role-specific layouts; menu filtering and demo guards prevent accidental cross-profile navigation.
 - Keep financial calculations in pure client-safe helpers with concrete tests; screen actions update a shared prototype store.
+
+- Keep an immutable server snapshot for the prototype store so initial browser hydration matches SSR before local demo state loads.
+- Load PDF and spreadsheet exporters on demand in browser handlers to keep initial navigation light.
+- Centralize prototype visibility rules for credit and client lists and test them; these are demo guards, not production authorization.

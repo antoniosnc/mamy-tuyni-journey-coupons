@@ -4,6 +4,7 @@ import {
   LayoutDashboard, Users, FilePlus2, FileText, Inbox, UserCog, Receipt, AlertTriangle, Wallet, BarChart3, Settings,
   MapPin, HandCoins, UserPlus, Send, PiggyBank, CreditCard, LogOut, Menu, Loader2,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { setSesion, useDb, useListo, useSesion } from "@/lib/store";
@@ -59,12 +60,13 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
   const items = NAV[rol];
 
   const cliente = rol === "cliente" ? db.clientes.find((c) => c.id === sesion?.id) : undefined;
-  const ok = listo && sesion?.rol === rol;
+  const recuperador = db.recuperadores.find((r) => r.id === sesion?.id);
+  const ok = listo && sesion?.rol === rol && (rol !== "cliente" || !!cliente?.claveCambiada) && (rol !== "recuperador" || !!recuperador?.activo);
   useEffect(() => {
     if (!listo) return;
-    if (sesion?.rol !== rol) void nav({ to: "/" });
+    if (sesion?.rol !== rol || (rol === "recuperador" && !recuperador?.activo)) void nav({ to: "/" });
     else if (rol === "cliente" && cliente && !cliente.claveCambiada) void nav({ to: "/cambiar-clave" });
-  }, [listo, sesion, rol, cliente, nav]);
+  }, [listo, sesion, rol, cliente, recuperador, nav]);
 
   if (!ok) {
     return (
@@ -95,7 +97,7 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
         <div className="border-t border-sidebar-border p-4">
           <p className="truncate text-sm font-semibold text-sidebar-accent-foreground">{nombre}</p>
           <p className="text-xs opacity-70">{ROL_LABEL[rol]}</p>
-          <button onClick={salir} className="mt-3 flex items-center gap-2 text-sm opacity-80 hover:opacity-100"><LogOut className="size-4" /> Cerrar sesión</button>
+          <Button variant="ghost" onClick={salir} className="mt-3 h-10 justify-start px-0 text-sm opacity-80 hover:bg-sidebar-accent hover:text-sidebar-foreground"><LogOut className="size-4" /> Cerrar sesión</Button>
         </div>
       </aside>
 
@@ -104,14 +106,14 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
           <Logo className="text-base" />
           <div className="flex items-center gap-2">
             <span className="max-w-32 truncate text-xs text-muted-foreground">{nombre}</span>
-            <button onClick={salir} aria-label="Cerrar sesión" className="grid size-10 place-items-center rounded-lg hover:bg-muted"><LogOut className="size-5" /></button>
+            <Button variant="ghost" size="icon" onClick={salir} aria-label="Cerrar sesión" className="size-10"><LogOut className="size-5" /></Button>
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 pt-5 pb-28 md:px-8 md:pt-8 md:pb-10">{children}</main>
       </div>
 
       {items.length > 1 && (
-        <nav className="no-print fixed inset-x-0 bottom-0 z-40 grid border-t bg-card md:hidden" style={{ gridTemplateColumns: `repeat(${bottom.length + (rol === "prestamista" ? 1 : 0)}, minmax(0,1fr))`, paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <nav className="mobile-nav no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-card md:hidden">
           {bottom.map((it) => (
             <Link key={it.to} to={it.to} className={cn("flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground", active(it.to) && "text-primary")}>
               <it.icon className="size-5" />
@@ -119,9 +121,9 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
             </Link>
           ))}
           {rol === "prestamista" && (
-            <button onClick={() => setMore(true)} className="flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground">
+            <Button variant="ghost" onClick={() => setMore(true)} className="h-auto min-h-16 flex-col gap-1 rounded-none text-[11px] font-medium text-muted-foreground">
               <Menu className="size-5" /> Más
-            </button>
+            </Button>
           )}
         </nav>
       )}

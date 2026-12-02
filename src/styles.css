@@ -80,7 +80,7 @@
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.5rem;
   --background: oklch(0.985 0.004 190);
   --foreground: oklch(0.22 0.03 220);
   --card: oklch(1 0 0);
@@ -176,6 +176,16 @@
 
 @media print {
   .no-print { display: none !important; }
-  body { background: white; }
+  body { background: var(--card); }
+  .coupon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .coupon { break-inside: avoid; height: 54mm; padding: 4mm; }
+  .coupon-page { width: 100%; max-width: none; padding: 0; }
   @page { size: A4; margin: 10mm; }
 }
+
+* { letter-spacing: 0; }
+.stat-value { font-size: 1.25rem; }
+@media (min-width: 640px) { .stat-value { font-size: 1.5rem; } }
+.mobile-nav { padding-bottom: env(safe-area-inset-bottom); }
+[data-sonner-toaster] { bottom: 90px !important; }
+@media print { [data-sonner-toaster] { display: none !important; } }

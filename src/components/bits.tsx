@@ -4,7 +4,7 @@ import { fmtMoney, type Clasificacion, type EstadoCuota } from "@/lib/finance";
 import type { EstadoCredito } from "@/lib/types";
 
 export function Money({ v, className }: { v: number; className?: string }) {
-  return <span className={cn("tabular-nums", className)}>{fmtMoney(v)}</span>;
+  return <span className={cn("tabular-nums whitespace-nowrap", className)}>{fmtMoney(v)}</span>;
 }
 
 const clsMap: Record<Clasificacion, { label: string; cls: string }> = {
@@ -69,7 +69,7 @@ export function Stat({ label, value, hint, tone = "default", icon }: { label: st
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         {icon && <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg [&_svg]:size-4", toneCls)}>{icon}</span>}
       </div>
-      <p className="mt-2 text-2xl font-bold tabular-nums">{value}</p>
+      <p className="stat-value mt-2 font-bold tabular-nums">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );

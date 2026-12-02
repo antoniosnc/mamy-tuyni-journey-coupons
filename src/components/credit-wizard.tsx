@@ -6,14 +6,16 @@ import { Input } from "@/components/ui/input";
 import { ClasBadge, Money } from "@/components/bits";
 import { ScheduleTable } from "@/components/schedule-table";
 import { cn } from "@/lib/utils";
-import { useDb } from "@/lib/store";
+import { useDb, useSesion } from "@/lib/store";
 import { crearCredito, nombreCliente, previewSchedule } from "@/lib/actions";
+import { clientesVisibles } from "@/lib/demo-access";
 import { findRate, fmtMoney, TODAY, type Modalidad, type ProductoId } from "@/lib/finance";
 
 const PASOS = ["Cliente", "Producto", "Monto", "Cuotas", "Modalidad", "Recuperador", "Cronograma", "Guardar"];
 
 export function CreditWizard({ propuestoPor, onSaved }: { propuestoPor: string | null; onSaved: (id: string) => void }) {
   const db = useDb();
+  const sesion = useSesion();
   const [paso, setPaso] = useState(0);
   const [q, setQ] = useState("");
   const [clienteId, setClienteId] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export function CreditWizard({ propuestoPor, onSaved }: { propuestoPor: string |
   const n = Number(nTxt);
   const nOk = !!p && Number.isInteger(n) && n >= p.minCuotas && n <= p.maxCuotas;
   const cliente = db.clientes.find((c) => c.id === clienteId);
-  const lista = db.clientes.filter((c) => `${c.dni} ${c.nombres} ${c.apellidos} ${c.celular}`.toLowerCase().includes(q.toLowerCase()));
+  const lista = clientesVisibles(db, sesion).filter((c) => `${c.dni} ${c.nombres} ${c.apellidos} ${c.celular}`.toLowerCase().includes(q.toLowerCase()));
 
   const cuotas = useMemo(
     () => (p && rango && nOk ? previewSchedule(db, { producto: p.id, monto, tea: rango.tea, nCuotas: n, modalidad, desembolso }) : []),
@@ -46,7 +48,7 @@ export function CreditWizard({ propuestoPor, onSaved }: { propuestoPor: string |
     onSaved(id);
   };
 
-  const opt = (sel: boolean) => cn("w-full rounded-xl border-2 p-4 text-left transition-colors", sel ? "border-primary bg-primary/5" : "border-border bg-card hover:border-primary/40");
+  const opt = (sel: boolean) => cn(sel && "border-primary bg-primary/5");
 
   return (
     <div>
@@ -61,10 +63,10 @@ export function CreditWizard({ propuestoPor, onSaved }: { propuestoPor: string |
           <div className="relative"><Search className="absolute top-3.5 left-3 size-4 text-muted-foreground" /><Input className="h-12 pl-9" placeholder="Buscar por DNI, nombre o celular" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <div className="grid gap-2 sm:grid-cols-2">
             {lista.map((c) => (
-              <button key={c.id} className={opt(c.id === clienteId)} onClick={() => setClienteId(c.id)}>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2"><p className="truncate font-semibold">{nombreCliente(c)}</p><ClasBadge c={c.clasificacion} /></div>
+              <Button variant="choice" key={c.id} className={opt(c.id === clienteId)} onClick={() => setClienteId(c.id)}>
+                <div className="flex flex-wrap items-start justify-between gap-2"><p className="truncate font-semibold">{nombreCliente(c)}</p><ClasBadge c={c.clasificacion} /></div>
                 <p className="text-sm text-muted-foreground">DNI {c.dni} · {c.negocio}</p>
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -73,11 +75,11 @@ export function CreditWizard({ propuestoPor, onSaved }: { propuestoPor: string |
       {paso === 1 && (
         <div className="grid gap-3 sm:grid-cols-3">
           {db.productos.map((x) => (
-            <button key={x.id} className={opt(x.id === prod)} onClick={() => { setProd(x.id); setNTxt(""); }}>
+            <Button variant="choice" key={x.id} className={opt(x.id === prod)} onClick={() => { setProd(x.id); setNTxt(""); }}>
               <p className="text-lg font-bold">{x.nombre}</p>
               <p className="text-sm text-muted-foreground">Pago cada {x.periodo} {x.periodo === 1 ? "día" : "días"}</p>
               <p className="mt-2 text-xs text-muted-foreground">{x.minCuotas} a {x.maxCuotas} cuotas · TEA desde {Math.min(...x.rangos.map((r) => r.tea)) * 100}%</p>
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -109,15 +111,15 @@ export function CreditWizard({ propuestoPor, onSaved }: { propuestoPor: string |
 
       {paso === 4 && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <button className={opt(modalidad === "todos")} onClick={() => setModalidad("todos")}><p className="font-bold">Cobra todos los días</p><p className="text-sm text-muted-foreground">Incluye domingos y feriados</p></button>
-          <button className={opt(modalidad === "sin_domingos")} onClick={() => setModalidad("sin_domingos")}><p className="font-bold">No cobra domingos ni feriados</p><p className="text-sm text-muted-foreground">El vencimiento pasa al siguiente día hábil</p></button>
+          <Button variant="choice" className={opt(modalidad === "todos")} onClick={() => setModalidad("todos")}><p className="font-bold">Cobra todos los días</p><p className="text-sm text-muted-foreground">Incluye domingos y feriados</p></Button>
+          <Button variant="choice" className={opt(modalidad === "sin_domingos")} onClick={() => setModalidad("sin_domingos")}><p className="font-bold">No cobra domingos ni feriados</p><p className="text-sm text-muted-foreground">El vencimiento pasa al siguiente día hábil</p></Button>
         </div>
       )}
 
       {paso === 5 && (
         <div className="grid gap-3 sm:grid-cols-2">
           {db.recuperadores.filter((r) => r.activo).map((r) => (
-            <button key={r.id} className={opt(rec === r.id)} onClick={() => setRec(r.id)}><p className="font-bold">{r.nombre}</p><p className="text-sm text-muted-foreground">Cel. {r.celular}</p></button>
+            <Button variant="choice" key={r.id} className={opt(rec === r.id)} onClick={() => setRec(r.id)}><p className="font-bold">{r.nombre}</p><p className="text-sm text-muted-foreground">Cel. {r.celular}</p></Button>
           ))}
         </div>
       )}

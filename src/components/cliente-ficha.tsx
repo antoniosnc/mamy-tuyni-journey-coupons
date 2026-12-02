@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { MapPin, Phone } from "lucide-react";
 import { Card, ClasBadge, EstadoBadge, Field, Money } from "@/components/bits";
-import { useDb } from "@/lib/store";
+import { useDb, useSesion } from "@/lib/store";
 import { infoCredito, nombreRec, producto } from "@/lib/actions";
 import { fmtDate } from "@/lib/finance";
+import { creditosVisibles } from "@/lib/demo-access";
 import type { Cliente } from "@/lib/types";
 
 export function DniCard({ c }: { c: Cliente }) {
@@ -20,11 +21,12 @@ export function DniCard({ c }: { c: Cliente }) {
 
 export function ClienteFicha({ c, creditoLink }: { c: Cliente; creditoLink: boolean }) {
   const db = useDb();
-  const creditos = db.creditos.filter((x) => x.clienteId === c.id);
+  const sesion = useSesion();
+  const creditos = creditosVisibles(db, sesion).filter((x) => x.clienteId === c.id);
   return (
     <div className="space-y-4">
       <Card>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+        <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
           <div className="min-w-0"><h1 className="text-2xl font-bold">{c.apellidos}, {c.nombres}</h1><p className="text-sm text-muted-foreground">DNI {c.dni}</p></div>
           <ClasBadge c={c.clasificacion} />
         </div>

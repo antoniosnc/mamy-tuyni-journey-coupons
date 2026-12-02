@@ -11,7 +11,8 @@ interface State {
   listo: boolean;
 }
 
-let state: State = { db: seedDb(), sesion: null, listo: false };
+const serverSnapshot: State = { db: seedDb(), sesion: null, listo: false };
+let state: State = serverSnapshot;
 const subs = new Set<() => void>();
 
 function emit() {
@@ -41,7 +42,7 @@ export function useStore<T>(sel: (s: State) => T): T {
       return () => subs.delete(f);
     },
     () => sel(state),
-    () => sel(state),
+    () => sel(serverSnapshot),
   );
 }
 
