@@ -1,3 +1,4 @@
+import { sincronizarUsuarios } from "./usuarios";
 import n1 from "@/assets/negocio1.jpg.asset.json";
 import n2 from "@/assets/negocio2.jpg.asset.json";
 import n3 from "@/assets/negocio3.jpg.asset.json";
@@ -115,6 +116,7 @@ function build(): Db {
     recuperadores: [
       { id: "r1", nombre: "Juan Pérez", celular: "987111222", usuario: "jperez", activo: true },
       { id: "r2", nombre: "María Quispe", celular: "987333444", usuario: "mquispe", activo: true },
+      { id: "r3", nombre: "Luis Rojas", celular: "987555666", usuario: "lrojas", activo: false },
     ],
     clientes,
     creditos,
@@ -124,10 +126,14 @@ function build(): Db {
       { id: "ci2", recuperadorId: "r2", fecha: "2026-11-29", sistema: 980, entregado: 950, estado: "confirmado" },
       { id: "ci3", recuperadorId: "r1", fecha: "2026-11-30", sistema: 1315.2, entregado: 1300, estado: "abierto" },
     ],
+    usuarios: [
+      { id: "u-admin", usuario: "admin", nombre: "Prestamista principal", clave: "demo1234", activo: true, perfiles: ["prestamista"], recuperadorId: null, clienteId: null },
+      { id: "u-r2", usuario: "mquispe", nombre: "María Quispe", clave: "demo1234", activo: true, perfiles: ["recuperador", "prestamista"], recuperadorId: "r2", clienteId: null },
+    ],
     seq: 15,
   };
 }
 
 export function seedDb(): Db {
-  return build();
+  return sincronizarUsuarios(build());
 }

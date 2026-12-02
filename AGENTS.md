@@ -40,3 +40,4 @@ use the editor.
 - Manage products through a dedicated Configuration component and pure validation helpers; product saves never delete catalog entries.
 - Snapshot product conditions on every credit and upgrade legacy local state before catalog edits; debt and payment calculations must use the snapshot to preserve historical terms.
 - Keep daily decimal mora internally and convert annual nominal percentages on a 360-day basis; store fixed commissions in a separate soles field to avoid reinterpreting legacy percentage commissions.
+- Keep demo users in Db.usuarios, synced from collectors and clients by sincronizarUsuarios on every store write; login and profile assignment use pure helpers in src/lib/usuarios.ts so their rules stay testable.

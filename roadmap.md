@@ -8,3 +8,4 @@
 - [x] Mantenimiento de productos y tarifario integrado con validaciones.
 - [x] Excluir productos inactivos de nuevos créditos y conservar condiciones existentes.
 - [x] Verificar creación, edición, activación y formularios en escritorio y móvil.
+- [x] Login por perfil, cambio de perfil y pestaña Perfiles en Configuración.

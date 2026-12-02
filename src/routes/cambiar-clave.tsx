@@ -21,7 +21,7 @@ function CambiarClave() {
   const err = a.length > 0 && a.length < 6 ? "Mínimo 6 caracteres" : b && a !== b ? "Las contraseñas no coinciden" : "";
   const guardar = () => {
     if (!sesion) return void nav({ to: "/" });
-    update((d) => { const c = d.clientes.find((x) => x.id === sesion.id); if (c) c.claveCambiada = true; });
+    update((d) => { const c = d.clientes.find((x) => x.id === sesion.id); if (c) c.claveCambiada = true; const u = d.usuarios.find((x) => x.clienteId === sesion.id); if (u) u.clave = a; });
     toast.success("Contraseña actualizada");
     void nav({ to: "/c" });
   };

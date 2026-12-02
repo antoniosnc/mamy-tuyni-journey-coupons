@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { seedDb } from "./seed";
 import { normalizarProductos } from "./productos";
+import { sincronizarUsuarios } from "./usuarios";
 import type { Db, Sesion } from "./types";
 
 const KEY = "mamytuyni-db-v1";
@@ -32,7 +33,7 @@ export function cargar() {
   } catch {
     /* datos corruptos: se usa la semilla */
   }
-  state = { db: normalizarProductos(db), sesion, listo: true };
+  state = { db: sincronizarUsuarios(normalizarProductos(db)), sesion, listo: true };
   emit();
 }
 
@@ -58,6 +59,7 @@ export function getDb(): Db {
 export function update(fn: (d: Db) => void) {
   const d = structuredClone(state.db);
   fn(d);
+  sincronizarUsuarios(d);
   state = { ...state, db: d };
   localStorage.setItem(KEY, JSON.stringify(d));
   emit();

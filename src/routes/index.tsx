@@ -1,12 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Briefcase, Bike, User, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/app-shell";
-import { cn } from "@/lib/utils";
 import { setSesion, useDb, useListo } from "@/lib/store";
 import { pageHead } from "@/lib/head";
+import { CLAVE_DEMO, destino, PERFIL_LABEL, validarIngreso } from "@/lib/usuarios";
 import type { Rol } from "@/lib/types";
 
 export const Route = createFileRoute("/")({
@@ -14,29 +14,30 @@ export const Route = createFileRoute("/")({
   component: Login,
 });
 
-const DEMOS: { rol: Rol; titulo: string; sub: string; usuario: string; icon: typeof User }[] = [
-  { rol: "prestamista", titulo: "Prestamista", sub: "Administración completa", usuario: "admin", icon: Briefcase },
-  { rol: "recuperador", titulo: "Recuperador", sub: "Juan Pérez", usuario: "jperez", icon: Bike },
-  { rol: "cliente", titulo: "Cliente", sub: "DNI 45678912", usuario: "45678912", icon: User },
+const PRUEBA: { rol: Rol; usuario: string; nota: string }[] = [
+  { rol: "prestamista", usuario: "admin", nota: "Prestamista" },
+  { rol: "recuperador", usuario: "jperez", nota: "Recuperador · Juan Pérez" },
+  { rol: "prestamista", usuario: "mquispe", nota: "Prestamista y Recuperador · María Quispe" },
+  { rol: "cliente", usuario: "45678912", nota: "Cliente · debe cambiar contraseña" },
+  { rol: "recuperador", usuario: "lrojas", nota: "Recuperador desactivado" },
 ];
 
 function Login() {
   const db = useDb();
   const listo = useListo();
   const nav = useNavigate();
-  const [sel, setSel] = useState<Rol>("prestamista");
-  const demo = DEMOS.find((d) => d.rol === sel);
-  if (!demo) return null;
+  const [rol, setRol] = useState<Rol>("prestamista");
+  const [usuario, setUsuario] = useState("");
+  const [clave, setClave] = useState("");
+  const [error, setError] = useState("");
+  const [ver, setVer] = useState(false);
 
-  const entrar = () => {
-    if (sel === "prestamista") { setSesion({ rol: sel, id: "admin" }); void nav({ to: "/p" }); }
-    else if (sel === "recuperador") { setSesion({ rol: sel, id: "r1" }); void nav({ to: "/r" }); }
-    else {
-      const c = db.clientes.find((x) => x.dni === "45678912");
-      if (!c) return;
-      setSesion({ rol: sel, id: c.id });
-      void nav({ to: c.claveCambiada ? "/c" : "/cambiar-clave" });
-    }
+  const ingresar = (e: React.FormEvent) => {
+    e.preventDefault();
+    const r = validarIngreso(db, rol, usuario, clave);
+    if (!r.ok) return setError(r.error);
+    setSesion(r.sesion);
+    void nav({ to: r.cambiarClave ? "/cambiar-clave" : destino(rol) });
   };
 
   return (
@@ -53,20 +54,30 @@ function Login() {
         <div className="w-full max-w-md">
           <Logo className="mb-8 text-xl lg:hidden" />
           <h1 className="text-2xl font-bold">Iniciar sesión</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Modo demostración: elige un perfil para entrar.</p>
-          <div className="mt-6 grid gap-2">
-            {DEMOS.map((d) => (
-              <button key={d.rol} onClick={() => setSel(d.rol)} className={cn("flex items-center gap-4 rounded-xl border-2 p-4 text-left transition-colors", sel === d.rol ? "border-primary bg-primary/5" : "bg-card hover:border-primary/40")}>
-                <span className={cn("grid size-11 shrink-0 place-items-center rounded-lg", sel === d.rol ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}><d.icon className="size-5" /></span>
-                <span className="min-w-0"><span className="block font-semibold">{d.titulo}</span><span className="block text-sm text-muted-foreground">{d.sub}</span></span>
-              </button>
-            ))}
-          </div>
-          <div className="mt-6 space-y-3">
-            <div><label className="text-sm font-medium" htmlFor="u">{sel === "cliente" ? "DNI" : "Usuario"}</label><Input id="u" className="mt-1 h-12" value={demo.usuario} readOnly /></div>
-            <div><label className="text-sm font-medium" htmlFor="pw">Contraseña</label><Input id="pw" type="password" className="mt-1 h-12" value="demo1234" readOnly /></div>
-            <Button size="lg" className="h-12 w-full text-base" onClick={entrar} disabled={!listo}>Entrar como {demo.titulo}</Button>
-          </div>
+          <p className="mt-1 text-sm text-muted-foreground">Elige tu perfil e ingresa tus datos.</p>
+          <form className="mt-6 space-y-3" onSubmit={ingresar}>
+            <div>
+              <label className="text-sm font-medium" htmlFor="perfil">Perfil</label>
+              <select id="perfil" value={rol} onChange={(e) => { setRol(e.target.value as Rol); setError(""); }} className="mt-1 h-12 w-full rounded-md border border-input bg-background px-3 text-base">
+                {(Object.keys(PERFIL_LABEL) as Rol[]).map((r) => <option key={r} value={r}>{PERFIL_LABEL[r]}</option>)}
+              </select>
+            </div>
+            <div><label className="text-sm font-medium" htmlFor="u">{rol === "cliente" ? "DNI" : "Usuario"}</label><Input id="u" className="mt-1 h-12" autoComplete="username" inputMode={rol === "cliente" ? "numeric" : undefined} value={usuario} onChange={(e) => { setUsuario(e.target.value); setError(""); }} /></div>
+            <div><label className="text-sm font-medium" htmlFor="pw">Contraseña</label><Input id="pw" type="password" className="mt-1 h-12" autoComplete="current-password" value={clave} onChange={(e) => { setClave(e.target.value); setError(""); }} /></div>
+            {error && <p role="alert" className="rounded-lg bg-danger/10 p-3 text-sm font-medium text-danger">{error}</p>}
+            <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={!listo || !usuario.trim() || !clave}>Ingresar</Button>
+          </form>
+          <button type="button" onClick={() => setVer((v) => !v)} className="mt-4 text-sm font-medium text-primary underline-offset-4 hover:underline">Ver usuarios de prueba</button>
+          {ver && (
+            <div className="mt-3 divide-y rounded-xl border bg-card">
+              {PRUEBA.map((p) => (
+                <button type="button" key={p.usuario} onClick={() => { setRol(p.rol); setUsuario(p.usuario); setClave(CLAVE_DEMO); setError(""); }} className="block w-full p-3 text-left text-sm hover:bg-muted">
+                  <span className="font-semibold">{p.usuario}</span> <span className="text-muted-foreground">/ {CLAVE_DEMO}</span>
+                  <span className="block text-xs text-muted-foreground">{p.nota}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

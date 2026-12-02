@@ -2,13 +2,15 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Users, FilePlus2, FileText, Inbox, UserCog, Receipt, AlertTriangle, Wallet, BarChart3, Settings,
-  MapPin, HandCoins, UserPlus, Send, PiggyBank, CreditCard, LogOut, Menu, Loader2,
+  MapPin, HandCoins, UserPlus, Send, PiggyBank, CreditCard, LogOut, Menu, Loader2, Repeat,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { setSesion, useDb, useListo, useSesion } from "@/lib/store";
 import type { Rol } from "@/lib/types";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { destino, PERFIL_LABEL, validarIngreso } from "@/lib/usuarios";
 
 const NAV = {
   prestamista: [
@@ -34,7 +36,7 @@ const NAV = {
   cliente: [{ to: "/c", label: "Mis créditos", icon: CreditCard }],
 } as const;
 
-const ROL_LABEL: Record<Rol, string> = { prestamista: "Prestamista", recuperador: "Recuperador", cliente: "Cliente" };
+const ROL_LABEL = PERFIL_LABEL;
 
 function useActive() {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -64,7 +66,8 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
   const ok = listo && sesion?.rol === rol && (rol !== "cliente" || !!cliente?.claveCambiada) && (rol !== "recuperador" || !!recuperador?.activo);
   useEffect(() => {
     if (!listo) return;
-    if (sesion?.rol !== rol || (rol === "recuperador" && !recuperador?.activo)) void nav({ to: "/" });
+    if (sesion && sesion.rol !== rol) void nav({ to: destino(sesion.rol) });
+    else if (!sesion || (rol === "recuperador" && !recuperador?.activo)) void nav({ to: "/" });
     else if (rol === "cliente" && cliente && !cliente.claveCambiada) void nav({ to: "/cambiar-clave" });
   }, [listo, sesion, rol, cliente, recuperador, nav]);
 
@@ -76,11 +79,30 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
     );
   }
   const nombre =
-    rol === "prestamista" ? "Administrador" : rol === "recuperador" ? db.recuperadores.find((r) => r.id === sesion.id)?.nombre : cliente ? `${cliente.nombres.split(" ")[0]} ${cliente.apellidos.split(" ")[0]}` : "";
+    rol === "prestamista" ? (db.usuarios.find((u) => u.id === sesion.usuarioId)?.nombre ?? "Prestamista") : rol === "recuperador" ? db.recuperadores.find((r) => r.id === sesion.id)?.nombre : cliente ? `${cliente.nombres.split(" ")[0]} ${cliente.apellidos.split(" ")[0]}` : "";
   const salir = () => {
     setSesion(null);
     void nav({ to: "/" });
   };
+  const usuario = db.usuarios.find((u) => u.id === sesion.usuarioId);
+  const otros = (usuario?.perfiles ?? []).filter((p) => p !== rol);
+  const cambiar = (p: Rol) => {
+    if (!usuario) return;
+    const r = validarIngreso(db, p, usuario.usuario, "", false);
+    if (!r.ok) return;
+    setSesion(r.sesion);
+  };
+  const perfilMenu = (claro: boolean) => otros.length === 0 ? null : (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className={cn("h-10 gap-2 px-2 text-sm", claro && "justify-start px-0 opacity-80 hover:bg-sidebar-accent hover:text-sidebar-foreground")}><Repeat className="size-4" /> Cambiar de perfil</Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Perfil activo: {ROL_LABEL[rol]}</DropdownMenuLabel>
+        {otros.map((p) => <DropdownMenuItem key={p} onSelect={() => cambiar(p)}>Entrar como {ROL_LABEL[p]}</DropdownMenuItem>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
   const bottom = rol === "prestamista" ? items.slice(0, 4) : items;
 
   return (
@@ -96,7 +118,8 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
         </nav>
         <div className="border-t border-sidebar-border p-4">
           <p className="truncate text-sm font-semibold text-sidebar-accent-foreground">{nombre}</p>
-          <p className="text-xs opacity-70">{ROL_LABEL[rol]}</p>
+          <p className="text-xs opacity-70">Perfil: {ROL_LABEL[rol]}</p>
+          <div className="mt-2">{perfilMenu(true)}</div>
           <Button variant="ghost" onClick={salir} className="mt-3 h-10 justify-start px-0 text-sm opacity-80 hover:bg-sidebar-accent hover:text-sidebar-foreground"><LogOut className="size-4" /> Cerrar sesión</Button>
         </div>
       </aside>
@@ -105,7 +128,8 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
         <header className="no-print sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b bg-card/95 px-4 py-3 backdrop-blur md:hidden">
           <Logo className="text-base" />
           <div className="flex items-center gap-2">
-            <span className="max-w-32 truncate text-xs text-muted-foreground">{nombre}</span>
+            <span className="max-w-32 truncate text-right text-xs text-muted-foreground">{nombre}<span className="block font-semibold text-foreground">{ROL_LABEL[rol]}</span></span>
+            {otros.length > 0 && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Cambiar de perfil" className="size-10"><Repeat className="size-5" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuLabel>Perfil activo: {ROL_LABEL[rol]}</DropdownMenuLabel>{otros.map((p) => <DropdownMenuItem key={p} onSelect={() => cambiar(p)}>Entrar como {ROL_LABEL[p]}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}
             <Button variant="ghost" size="icon" onClick={salir} aria-label="Cerrar sesión" className="size-10"><LogOut className="size-5" /></Button>
           </div>
         </header>

@@ -108,6 +108,17 @@ export interface Negocio {
   logo: string | null;
 }
 
+export interface Usuario {
+  id: string;
+  usuario: string;
+  nombre: string;
+  clave: string; // demo only
+  activo: boolean;
+  perfiles: Rol[];
+  recuperadorId: string | null;
+  clienteId: string | null;
+}
+
 export interface Db {
   version: number;
   negocio: Negocio;
@@ -118,10 +129,12 @@ export interface Db {
   creditos: Credito[];
   pagos: Pago[];
   cierres: Cierre[];
+  usuarios: Usuario[];
   seq: number;
 }
 
 export interface Sesion {
   rol: Rol;
   id: string; // recuperadorId o clienteId; "admin" para prestamista
+  usuarioId?: string;
 }
