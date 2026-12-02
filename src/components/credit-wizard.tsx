@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Lock, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,33 +7,44 @@ import { ClasBadge, Money } from "@/components/bits";
 import { ScheduleTable } from "@/components/schedule-table";
 import { cn } from "@/lib/utils";
 import { useDb, useSesion } from "@/lib/store";
-import { crearCredito, nombreCliente, previewSchedule } from "@/lib/actions";
+import { condicionesCredito, crearCredito, editarCredito, nombreCliente, previewSchedule } from "@/lib/actions";
+import { deudaRenovacion, minimoDesembolso } from "@/lib/creditos";
+import type { Credito } from "@/lib/types";
 import { clientesVisibles } from "@/lib/demo-access";
 import { productosActivos } from "@/lib/productos";
 import { esCreditoPropio } from "@/lib/usuarios";
-import { findRate, fmtMoney, TODAY, type Modalidad, type ProductoId } from "@/lib/finance";
+import { findRate, fmtDate, fmtMoney, round2, TODAY, type Modalidad, type ProductoId } from "@/lib/finance";
 
 const PASOS = ["Cliente", "Producto y monto", "Cuotas", "Modalidad", "Recuperador", "Cronograma", "Guardar"];
 
-export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propuestoPor: string | null; onSaved: (id: string) => void; clienteInicial?: string | undefined }) {
+export function CreditWizard({ propuestoPor, onSaved, clienteInicial, editar, renovar }: { propuestoPor: string | null; onSaved: (id: string) => void; clienteInicial?: string | undefined; editar?: Credito | undefined; renovar?: Credito | undefined }) {
   const db = useDb();
   const sesion = useSesion();
-  const inicial = clienteInicial && clientesVisibles(db, sesion).some((c) => c.id === clienteInicial && c.activo) ? clienteInicial : null;
-  const [paso, setPaso] = useState(inicial ? 1 : 0);
+  const base = editar ?? renovar;
+  const inicial = base ? base.clienteId : clienteInicial && clientesVisibles(db, sesion).some((c) => c.id === clienteInicial && c.activo) ? clienteInicial : null;
+  const [paso, setPaso] = useState(editar || (inicial && !renovar) ? 1 : 0);
   const [q, setQ] = useState("");
   const [clienteId, setClienteId] = useState<string | null>(inicial);
-  const [prod, setProd] = useState<ProductoId | null>(null);
-  const [montoTxt, setMontoTxt] = useState("");
-  const [nTxt, setNTxt] = useState("");
+  const [prod, setProd] = useState<ProductoId | null>(base?.producto ?? null);
+  const [montoTxt, setMontoTxt] = useState(editar ? String(editar.monto) : "");
+  const [nTxt, setNTxt] = useState(base ? String(base.nCuotas) : "");
   const [cuotasBorradas, setCuotasBorradas] = useState(false);
   const [montoFoco, setMontoFoco] = useState(false);
-  const [modalidad, setModalidad] = useState<Modalidad>("todos");
-  const [rec, setRec] = useState<string | null>(propuestoPor);
-  const [desembolso, setDesembolso] = useState(TODAY);
+  const [modalidad, setModalidad] = useState<Modalidad>(base?.modalidad ?? "todos");
+  const [rec, setRec] = useState<string | null>(base?.recuperadorId ?? propuestoPor);
+  const [desembolso, setDesembolso] = useState(editar?.desembolso ?? TODAY);
+
+  const pct = db.negocio.renovacionMinPct ?? 30;
+  const deuda = useMemo(() => (renovar ? deudaRenovacion(renovar.cuotas, renovar.tea, condicionesCredito(db, renovar).tasaMora) : null), [db, renovar]);
+  const minimo = deuda ? minimoDesembolso(deuda.total, pct) : 0;
+  const [desTxt, setDesTxt] = useState(() => (minimo ? minimo.toFixed(2) : ""));
+  const desNum = Number(desTxt) || 0;
+  const desOk = !!deuda && desNum >= minimo && desNum > 0;
+  const capitalRenov = deuda ? round2(deuda.total + desNum) : 0;
 
   const activos = productosActivos(db);
   const p = activos.find((x) => x.id === prod);
-  const monto = Number(montoTxt) || 0;
+  const monto = renovar ? capitalRenov : Number(montoTxt) || 0;
   const rango = p && monto ? findRate(p.rangos, monto) : null;
   const n = Number(nTxt);
   const nOk = !!p && Number.isInteger(n) && n >= p.minCuotas && n <= p.maxCuotas;
@@ -46,8 +57,9 @@ export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propue
   );
 
   const recOk = !!rec && !!clienteId && !esCreditoPropio(db, rec, clienteId);
-  const puede = [!!clienteId, !!p && !!rango, nOk, !!p, recOk && !!p, cuotas.length > 0 && recOk, !!p && !!rango && nOk && recOk][paso];
-  const ultimo = PASOS.length - 1;
+  const puede = [renovar ? desOk : !!clienteId, !!p && !!rango, nOk, !!p, recOk && !!p, cuotas.length > 0 && recOk, !!p && !!rango && nOk && recOk][paso];
+  const pasos = renovar ? ["Monto a desembolsar", ...PASOS.slice(1)] : PASOS;
+  const ultimo = pasos.length - 1;
   const elegirProducto = (id: string) => {
     const np = activos.find((x) => x.id === id);
     setProd(np ? np.id : null);
@@ -58,8 +70,14 @@ export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propue
   const guardar = () => {
     if (!clienteId || !p || !rango || !rec) return;
     try {
-      const id = crearCredito({ clienteId, producto: p.id, monto, tea: rango.tea, nCuotas: n, modalidad, recuperadorId: rec, desembolso }, propuestoPor);
-      toast.success(propuestoPor ? `Crédito ${id} enviado para aprobación` : `Crédito ${id} creado`);
+      if (editar) {
+        editarCredito(editar.id, { producto: p.id, monto, tea: rango.tea, nCuotas: n, modalidad, recuperadorId: rec, desembolso }, sesion);
+        toast.success(`Crédito ${editar.id} actualizado`);
+        onSaved(editar.id);
+        return;
+      }
+      const id = crearCredito({ clienteId, producto: p.id, monto, tea: rango.tea, nCuotas: n, modalidad, recuperadorId: rec, desembolso, renuevaDe: renovar?.id }, propuestoPor);
+      toast.success(renovar ? `Renovación ${id} ${propuestoPor ? "enviada para aprobación" : "creada"}` : propuestoPor ? `Crédito ${id} enviado para aprobación` : `Crédito ${id} creado`);
       onSaved(id);
     } catch (e) { toast.error(e instanceof Error ? e.message : "No se pudo crear el crédito"); }
   };
@@ -69,12 +87,44 @@ export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propue
   return (
     <div>
       <div className="mb-5 flex gap-1">
-        {PASOS.map((s, i) => <div key={s} className={cn("h-1.5 flex-1 rounded-full", i <= paso ? "bg-primary" : "bg-muted")} />)}
+        {pasos.map((s, i) => <div key={s} className={cn("h-1.5 flex-1 rounded-full", i <= paso ? "bg-primary" : "bg-muted")} />)}
       </div>
-      <p className="text-xs font-semibold text-primary uppercase">Paso {paso + 1} de {PASOS.length}</p>
-      <h2 className="mb-4 text-xl font-bold">{PASOS[paso]}</h2>
+      <p className="text-xs font-semibold text-primary uppercase">Paso {paso + 1} de {pasos.length}</p>
+      <h2 className="mb-4 text-xl font-bold">{pasos[paso]}</h2>
 
-      {paso === 0 && (
+      {paso === 0 && renovar && deuda && (
+        <div className="max-w-xl space-y-4">
+          <div className="rounded-xl border bg-card p-4 text-sm">
+            <p className="text-muted-foreground">Cliente</p><p className="font-semibold">{nombreCliente(cliente)}</p>
+            <p className="mt-2 text-muted-foreground">Crédito que se renueva</p><p className="font-semibold">{renovar.id} · Monto {fmtMoney(renovar.monto)}</p>
+          </div>
+          <div data-testid="deuda-actual" className="space-y-1.5 rounded-xl border bg-card p-4 text-sm">
+            <p className="mb-1 font-semibold">Deuda actual al {fmtDate(TODAY)}</p>
+            {([["Saldo de capital", deuda.capital], ["Interés compuesto a la fecha", deuda.interes], ["Mora", deuda.mora]] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><span className="text-muted-foreground">{k}</span><span>{fmtMoney(v)}</span></div>)}
+            <div className="flex justify-between gap-3"><span className="text-muted-foreground">Cuotas vencidas</span><span>{deuda.nVencidas} ({fmtMoney(deuda.montoVencido)}, ya incluidas arriba)</span></div>
+            <div className="flex justify-between gap-3 border-t pt-2 text-base font-bold"><span>Deuda actual</span><span>{fmtMoney(deuda.total)}</span></div>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium" htmlFor="desembolso-renov">Monto a desembolsar (S/)</label>
+            <Input id="desembolso-renov" inputMode="decimal" aria-invalid={!desOk} className={cn("h-14 text-2xl font-bold", !desOk && "border-danger text-danger")} value={desTxt}
+              onChange={(e) => { const v = e.target.value.replace(/[^\d.]/g, ""); if (/^\d*(\.\d{0,2})?$/.test(v)) setDesTxt(v); }} />
+            <p className="text-xs text-muted-foreground">Es el dinero nuevo que recibe el cliente.</p>
+            {!desOk && <p className="text-sm font-medium text-danger">El monto mínimo a desembolsar es {fmtMoney(minimo)} ({pct}% de la deuda actual)</p>}
+          </div>
+          <div className="rounded-xl bg-primary/5 p-4 text-sm">
+            <p>Capital del nuevo crédito = Deuda actual + Monto a desembolsar</p>
+            <p className="text-2xl font-bold text-primary">{fmtMoney(capitalRenov)}</p>
+            <p className="text-muted-foreground">Mínimo: {fmtMoney(round2(deuda.total + minimo))}</p>
+            <p className="font-medium">El cliente recibe en efectivo: {fmtMoney(desNum)}</p>
+          </div>
+        </div>
+      )}
+
+      {paso === 0 && editar && cliente && (
+        <div className="max-w-md rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">El cliente no se puede cambiar</p><p className="font-semibold">{nombreCliente(cliente)}</p><p className="text-sm text-muted-foreground">DNI {cliente.dni}</p></div>
+      )}
+
+      {paso === 0 && !renovar && !editar && (
         <div className="space-y-3">
           <div className="relative"><Search className="absolute top-3.5 left-3 size-4 text-muted-foreground" /><Input className="h-12 pl-9" placeholder="Buscar por DNI, nombre o celular" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -102,16 +152,21 @@ export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propue
             </div>
             <div className="min-w-0 space-y-1.5">
               <label className="text-sm font-medium" htmlFor="monto">Monto del préstamo (S/)</label>
+              {renovar ? (<>
+                <div className="relative"><Input id="monto" readOnly className="h-14 bg-muted pr-10 text-2xl font-bold" value={fmtNum(monto)} /><Lock className="absolute top-5 right-3 size-4 text-muted-foreground" /></div>
+                <p className="flex items-center gap-1 text-xs text-muted-foreground"><Lock className="size-3" /> Definido en el paso 1</p>
+              </>) : (
               <Input id="monto" inputMode="decimal" disabled={!p} className="h-14 text-2xl font-bold" placeholder="5,000.00"
                 value={montoFoco || !montoTxt ? montoTxt : fmtNum(monto)}
                 onFocus={() => setMontoFoco(true)} onBlur={() => setMontoFoco(false)}
-                onChange={(e) => { const v = e.target.value.replace(/[^\d.]/g, ""); if (/^\d*(\.\d{0,2})?$/.test(v)) setMontoTxt(v); }} />
+                onChange={(e) => { const v = e.target.value.replace(/[^\d.]/g, ""); if (/^\d*(\.\d{0,2})?$/.test(v)) setMontoTxt(v); }} />)}
             </div>
           </div>
-          {p && montoTxt && (
+          {p && (renovar || montoTxt) && (
             <div data-testid="tasa" className={cn("rounded-xl p-4", rango ? "bg-success/10 text-success" : "bg-danger/10 text-danger")}>
               {rango ? (<><p className="text-sm">Tasa que corresponde</p><p className="text-2xl font-bold">TEA {(rango.tea * 100).toFixed(0)}%</p><p className="text-sm">{fmtMoney(rango.min)} a {fmtMoney(rango.max)}</p></>)
                 : <p className="text-sm font-medium">El monto debe estar entre {fmtMoney(p.rangos[0]?.min ?? 0)} y {fmtMoney(p.rangos.at(-1)?.max ?? 0)} para el producto {p.nombre}</p>}
+              {!rango && renovar && <Button variant="outline" size="sm" className="mt-2" onClick={() => setPaso(0)}><ChevronLeft /> Volver al paso 1</Button>}
             </div>
           )}
           {p && (
@@ -166,7 +221,7 @@ export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propue
         {paso < ultimo ? (
           <Button size="lg" className="h-12 flex-1 sm:flex-none" disabled={!puede} onClick={() => setPaso(paso + 1)}>Siguiente <ChevronRight /></Button>
         ) : (
-          <Button size="lg" className="h-12 flex-1 sm:flex-none" disabled={!puede} onClick={guardar}><Check /> {propuestoPor ? "Enviar propuesta" : "Guardar crédito"}</Button>
+          <Button size="lg" className="h-12 flex-1 sm:flex-none" disabled={!puede} onClick={guardar}><Check /> {editar ? "Guardar cambios" : propuestoPor ? "Enviar propuesta" : "Guardar crédito"}</Button>
         )}
       </div>
       {cuotas.length > 0 && paso < 5 && paso > 1 && <p className="mt-3 text-sm text-muted-foreground">Cuota estimada: <Money v={cuotas[0]?.cuota ?? 0} className="font-semibold text-foreground" /></p>}

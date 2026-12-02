@@ -51,13 +51,13 @@ describe("códigos y pagos", () => {
 import { seedDb } from "@/lib/seed";
 describe("datos de prueba", () => {
   const db = seedDb();
-  it("50 créditos, 35 clientes, 4 recuperadores (uno inactivo)", () => {
-    expect(db.creditos.length).toBe(50);
+  it("52 créditos, 35 clientes, 4 recuperadores (uno inactivo)", () => {
+    expect(db.creditos.length).toBe(52);
     expect(db.clientes.length).toBe(35);
     expect(db.recuperadores.length).toBe(4);
   });
   it("tiene todos los estados", () => {
     const e = new Set(db.creditos.map((c) => c.estado));
-    for (const s of ["por_aprobar", "aprobado", "vigente", "cancelado", "renovado", "rechazado"]) expect(e.has(s as never)).toBe(true);
+    for (const s of ["por_aprobar", "aprobado", "vigente", "cancelado", "renovado", "rechazado", "anulado"]) expect(e.has(s as never)).toBe(true);
   });
 });

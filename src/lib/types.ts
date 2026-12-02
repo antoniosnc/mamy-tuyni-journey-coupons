@@ -1,7 +1,7 @@
 import type { Clasificacion, Cuota, Modalidad, ProductoId, Rango } from "./finance";
 
 export type Rol = "prestamista" | "recuperador" | "cliente";
-export type EstadoCredito = "por_aprobar" | "aprobado" | "vigente" | "cancelado" | "renovado" | "rechazado";
+export type EstadoCredito = "por_aprobar" | "aprobado" | "vigente" | "cancelado" | "renovado" | "rechazado" | "anulado";
 
 export interface Producto {
   id: ProductoId;
@@ -74,6 +74,8 @@ export interface Credito {
   creado: string;
   propuestoPor: string | null;
   motivoRechazo?: string;
+  renuevaDe?: string | undefined; // crédito vigente que esta renovación cancela al desembolsarse
+  anulacion?: { motivo: string; observacion: string; por: string; fecha: string };
   desembolsado: boolean;
   cuotas: Cuota[];
   historial: CambioRecuperador[];
@@ -109,6 +111,7 @@ export interface Negocio {
   nombre: string;
   telefono: string;
   logo: string | null;
+  renovacionMinPct: number; // desembolso mínimo en renovación, % de la deuda
 }
 
 export interface Usuario {

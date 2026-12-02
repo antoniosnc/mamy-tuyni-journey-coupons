@@ -34,6 +34,7 @@ export function cargar() {
   } catch {
     /* datos corruptos: se usa la semilla */
   }
+  db.negocio = { ...db.negocio, renovacionMinPct: db.negocio.renovacionMinPct ?? 30 };
   state = { db: sincronizarUsuarios(normalizarClientes(normalizarProductos(db))), sesion, listo: true };
   emit();
 }

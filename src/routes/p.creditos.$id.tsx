@@ -1,13 +1,12 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, Printer, RefreshCw, XCircle } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronLeft } from "lucide-react";
+import { CreditoAcciones, RenovacionTag } from "@/components/credito-acciones";
+import { renovacionEnTramite, renovadoPor } from "@/lib/creditos";
 import { Card, Empty, EstadoBadge, Field, Money, Stat } from "@/components/bits";
 import { ScheduleTable } from "@/components/schedule-table";
 import { PagosList } from "@/components/pagos-list";
 import { useDb } from "@/lib/store";
-import { cancelarCredito, infoCredito, nombreCliente, nombreRec, renovar } from "@/lib/actions";
+import { infoCredito, nombreCliente, nombreRec } from "@/lib/actions";
 import { fmtDate } from "@/lib/finance";
 import { pageHead } from "@/lib/head";
 
@@ -19,32 +18,21 @@ export const Route = createFileRoute("/p/creditos/$id")({
 function Detalle() {
   const { id } = Route.useParams();
   const db = useDb();
-  const nav = useNavigate();
   const c = db.creditos.find((x) => x.id === id);
   if (!c) return <Empty text="Crédito no encontrado" />;
   const i = infoCredito(db, c);
   const cli = db.clientes.find((x) => x.id === c.clienteId);
   const pagos = db.pagos.filter((p) => p.creditoId === c.id);
-  const activo = c.estado === "vigente";
+  const tramite = renovacionEnTramite(db, c.id) ?? renovadoPor(db, c.id);
   return (
     <>
       <Link to="/p/creditos" className="no-print mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"><ChevronLeft className="size-4" /> Créditos</Link>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <div className="flex items-center gap-2"><h1 className="text-2xl font-bold">{c.id}</h1><EstadoBadge e={c.estado} /></div>
+          <div className="flex items-center gap-2"><h1 className="text-2xl font-bold">{c.id}</h1><EstadoBadge e={c.estado} /><RenovacionTag c={c} /></div>
           <Link to="/p/clientes/$id" params={{ id: c.clienteId }} className="text-sm font-medium text-primary">{nombreCliente(cli)}</Link>
         </div>
-        <div className="grid grid-cols-3 gap-2 sm:flex">
-          <Button variant="outline" className="h-11" disabled={!activo} onClick={() => { try { const n = renovar(c.id); toast.success(`Renovado como ${n}`); void nav({ to: "/p/creditos/$id", params: { id: n } }); } catch (e) { toast.error(e instanceof Error ? e.message : "No se pudo renovar el crédito"); } }}><RefreshCw /> Renovar</Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild><Button variant="outline" className="h-11" disabled={!activo}><XCircle /> Cancelar</Button></AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader><AlertDialogTitle>¿Cancelar el crédito {c.id}?</AlertDialogTitle><AlertDialogDescription>El crédito pasará a estado Cancelado y dejará de aparecer en las rutas de cobro.</AlertDialogDescription></AlertDialogHeader>
-              <AlertDialogFooter><AlertDialogCancel>Volver</AlertDialogCancel><AlertDialogAction onClick={() => { cancelarCredito(c.id); toast.success("Crédito cancelado"); }}>Sí, cancelar</AlertDialogAction></AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-          <Button asChild className="h-11"><Link to="/cuponera/$id" params={{ id: c.id }}><Printer /> Cuponera</Link></Button>
-        </div>
+        <CreditoAcciones c={c} perfil="p" ver={false} size="default" />
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Saldo" value={<Money v={i.saldo} />} hint={`Monto ${i.p.nombre.toLowerCase()} de S/ ${c.monto.toLocaleString("en-US")}`} />
@@ -59,6 +47,9 @@ function Detalle() {
           <Field label="Modalidad">{c.modalidad === "todos" ? "Cobra todos los días" : "No cobra domingos ni feriados"}</Field>
           <Field label="Recuperador">{nombreRec(db, c.recuperadorId)}</Field>
           {c.motivoRechazo && <Field label="Motivo de rechazo">{c.motivoRechazo}</Field>}
+          {c.anulacion && <><Field label="Motivo de anulación">{c.anulacion.motivo}{c.anulacion.observacion ? ` — ${c.anulacion.observacion}` : ""}</Field><Field label="Anulado por">{c.anulacion.por}</Field><Field label="Fecha de anulación">{fmtDate(c.anulacion.fecha)}</Field></>}
+          {c.renuevaDe && <Field label="Renueva a"><Link to="/p/creditos/$id" params={{ id: c.renuevaDe }} className="text-primary">{c.renuevaDe}</Link></Field>}
+          {tramite && <Field label={tramite.desembolsado ? "Renovado por" : "Renovación en trámite"}><Link to="/p/creditos/$id" params={{ id: tramite.id }} className="text-primary">{tramite.id}</Link></Field>}
         </div>
       </Card>
       <h2 className="mt-6 mb-2 font-semibold">Cronograma</h2>

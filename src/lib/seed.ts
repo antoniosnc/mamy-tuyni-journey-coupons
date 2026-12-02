@@ -93,6 +93,8 @@ for (let j = 0; j < 35; j++) {
   const cancelado = j % 9 === 8;
   creditosRaw.push([13 + (j % 22), pid, base + (j % 7) * 500, n, addDays(TODAY, cancelado ? -(n * (pid === "diario" ? 1 : pid === "semanal" ? 7 : 15) + 20) : -(5 + ((j * 23) % Math.floor(n * (pid === "diario" ? 1 : pid === "semanal" ? 7 : 15) * 0.8)))), j % 2 ? "r2" : "r1", cancelado ? "cancelado" : "vigente", cancelado ? n : -(LAG[j % 10] ?? 0)]);
 }
+// Datos de prueba del módulo Créditos: un anulado (idx 50) y una renovación en trámite de CR000000002 (idx 51).
+creditosRaw.push([6, "diario", 3000, 20, "2026-12-03", "r1", "anulado", 0], [1, "diario", 3500, 30, "2026-12-03", "r1", "por_aprobar", 0]);
 
 function build(): Db {
   const creditos: Credito[] = [];
@@ -119,9 +121,11 @@ function build(): Db {
     creditos.push({
       id, clienteId: `cl${ci + 1}`, producto: pid, condiciones: structuredClone(p), monto, tea, nCuotas: n, modalidad: "todos", desembolso: des,
       recuperadorId: rec, estado, creado: addDays(des, -1), propuestoPor: estado === "por_aprobar" ? rec : null,
-      desembolsado: !["por_aprobar", "aprobado", "rechazado"].includes(estado), cuotas,
+      desembolsado: !["por_aprobar", "aprobado", "rechazado", "anulado"].includes(estado), cuotas,
       historial: rec ? [{ fecha: addDays(des, -1), de: null, a: rec, motivo: "Asignación inicial" }] : [],
       ...(estado === "rechazado" ? { motivoRechazo: "Excede capacidad de pago" } : {}),
+      ...(estado === "anulado" ? { anulacion: { motivo: "Cliente desistió", observacion: "", por: "Prestamista principal", fecha: "2026-12-01" } } : {}),
+      ...(idx === 51 ? { renuevaDe: "CR000000002" } : {}),
     });
   });
   // Pagos por validar (voucher) y un pago en efectivo hoy
@@ -131,7 +135,7 @@ function build(): Db {
   );
   return {
     version: 2,
-    negocio: { nombre: "MamyTuyni", telefono: "01 456 7890", logo: null },
+    negocio: { nombre: "MamyTuyni", telefono: "01 456 7890", logo: null, renovacionMinPct: 30 },
     productos: structuredClone(productosSeed),
     feriados: [
       { fecha: "2026-12-08", nombre: "Inmaculada Concepción" },

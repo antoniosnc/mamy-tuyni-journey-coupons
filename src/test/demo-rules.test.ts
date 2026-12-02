@@ -69,3 +69,30 @@ describe("operaciones del prototipo", () => {
     expect(getDb().creditos.find((c) => c.id === "CR000000001")?.cuotas.map((q) => q.pagado)).not.toEqual(antes);
   });
 });
+
+import { bloqueoEditarAnular, deudaRenovacion, minimoDesembolso, MSG_DESEMBOLSADO } from "@/lib/creditos";
+describe("módulo Créditos", () => {
+  const db = seedDb();
+  const get = (e: string) => db.creditos.find((c) => c.estado === e)!;
+  it("un crédito desembolsado no se edita ni se anula", () => {
+    for (const e of ["vigente", "cancelado", "renovado"]) expect(bloqueoEditarAnular(get(e), { rol: "prestamista", id: "admin" })).toBe(MSG_DESEMBOLSADO);
+  });
+  it("el recuperador solo modifica sus propias propuestas por aprobar", () => {
+    const p = get("por_aprobar");
+    expect(bloqueoEditarAnular(p, { rol: "recuperador", id: p.propuestoPor! })).toBeNull();
+    expect(bloqueoEditarAnular(p, { rol: "recuperador", id: "otro" })).not.toBeNull();
+    expect(bloqueoEditarAnular(get("aprobado"), { rol: "recuperador", id: get("aprobado").recuperadorId! })).not.toBeNull();
+    expect(bloqueoEditarAnular(get("aprobado"), { rol: "prestamista", id: "admin" })).toBeNull();
+  });
+  it("desembolso mínimo es el 30% de la deuda", () => {
+    expect(minimoDesembolso(1000, 30)).toBe(300);
+  });
+  it("deuda actual = capital + interés + mora y sin pagos equivale al monto más interés devengado", () => {
+    const c = get("vigente");
+    const d = deudaRenovacion(c.cuotas, c.tea, 0.001);
+    expect(d.total).toBeCloseTo(d.capital + d.interes + d.mora, 2);
+    const nuevo = deudaRenovacion(c.cuotas.map((q) => ({ ...q, pagado: 0 })), c.tea, 0, c.desembolso);
+    expect(nuevo.capital).toBeCloseTo(c.monto, 0);
+    expect(nuevo.interes).toBe(0);
+  });
+});

@@ -46,3 +46,5 @@ use the editor.
 - Additional profile mutations use pure user helpers with dated assignment/removal events; unknown legacy assignment dates stay unknown instead of being invented.
 - Credit creation, approval, disbursement, renewal and bulk assignment share a DNI-based ownership guard so removing portal access cannot permit self-collection.
 - Every list uses usePaginacion/Paginacion/SinResultados from src/components/paginacion.tsx (10 per page, "Ver más" on mobile, filter key resets to page 1); paging math lives in src/lib/paginacion.ts and is tested. Daily route, schedules, cuponera and exports are never paginated.
+- Credit edit/annul/renew rules live in src/lib/creditos.ts (bloqueoEditarAnular, bloqueoRenovar, deudaRenovacion) and are tested; row and detail actions share CreditoAcciones so both stay identical.
+- Renewals are separate credits with renuevaDe; the old credit stays vigente until the renewal is disbursed (desembolsar marks it renovado), so annulled or rejected renewals need no rollback.

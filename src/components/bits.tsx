@@ -31,6 +31,7 @@ const estMap: Record<EstadoCredito, { label: string; cls: string }> = {
   cancelado: { label: "Cancelado", cls: "bg-muted text-muted-foreground" },
   renovado: { label: "Renovado", cls: "bg-secondary text-secondary-foreground" },
   rechazado: { label: "Rechazado", cls: "bg-danger/12 text-danger" },
+  anulado: { label: "Anulado", cls: "bg-muted text-muted-foreground line-through decoration-1" },
 };
 export const estadoLabel = (e: EstadoCredito) => estMap[e].label;
 export const ESTADOS = Object.keys(estMap) as EstadoCredito[];
