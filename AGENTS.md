@@ -42,3 +42,4 @@ use the editor.
 - Keep daily decimal mora internally and convert annual nominal percentages on a 360-day basis; store fixed commissions in a separate soles field to avoid reinterpreting legacy percentage commissions.
 - Keep demo users in Db.usuarios, synced from collectors and clients by sincronizarUsuarios on every store write; login and profile assignment use pure helpers in src/lib/usuarios.ts so their rules stay testable.
 - Client classification is computed from days late by normalizarClientes on every store write (thresholds in src/lib/clientes.ts); clients are never deleted, only deactivated.
+- Users tab mirrors the Products maintenance UI; account rules (create/edit, principal profile = perfiles[0], deactivate/profile-change blocks, temp passwords) live in guardarUsuario/bloqueoEstado/restablecerClave in src/lib/usuarios.ts and are tested. The user's active flag drives the linked collector's active flag in sincronizarUsuarios.

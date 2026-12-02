@@ -4,7 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/app-shell";
-import { setSesion, useDb, useListo } from "@/lib/store";
+import { setSesion, update, useDb, useListo } from "@/lib/store";
 import { pageHead } from "@/lib/head";
 import { CLAVE_DEMO, destino, PERFIL_LABEL, validarIngreso } from "@/lib/usuarios";
 import type { Rol } from "@/lib/types";
@@ -37,6 +37,7 @@ function Login() {
     const r = validarIngreso(db, rol, usuario, clave);
     if (!r.ok) return setError(r.error);
     setSesion(r.sesion);
+    update((d) => { const u = d.usuarios.find((x) => x.id === r.sesion.usuarioId); if (u) u.ultimoAcceso = new Date().toISOString().slice(0, 16); });
     void nav({ to: r.cambiarClave ? "/cambiar-clave" : destino(rol) });
   };
 

@@ -117,7 +117,13 @@ export interface Usuario {
   nombre: string;
   clave: string; // demo only
   activo: boolean;
-  perfiles: Rol[];
+  perfiles: Rol[]; // el primero es el perfil principal
+  dni: string;
+  celular: string;
+  correo: string;
+  ultimoAcceso: string | null;
+  debeCambiarClave: boolean;
+  historial: { fecha: string; de: Rol; a: Rol }[];
   recuperadorId: string | null;
   clienteId: string | null;
 }

@@ -4,7 +4,7 @@ import n1 from "@/assets/negocio1.jpg.asset.json";
 import n2 from "@/assets/negocio2.jpg.asset.json";
 import n3 from "@/assets/negocio3.jpg.asset.json";
 import { addDays, aplicarPago, buildSchedule, creditCode, dueDates, findRate, TODAY, type Clasificacion, type ProductoId } from "./finance";
-import type { Cliente, Credito, Db, EstadoCredito, Pago, Producto } from "./types";
+import type { Cliente, Credito, Db, EstadoCredito, Pago, Producto, Usuario } from "./types";
 
 const rangos = (a: number, b: number, c: number) => [
   { min: 1000, max: 5000, tea: a },
@@ -36,6 +36,7 @@ const clientesRaw: C[] = [
   ["40998877", "Espinoza Lara", "Raúl Alberto", "1972-02-26", "987001122", "Mz. K Lt. 4, Puente Piedra", "Cruce con Panamericana", "Mototaxi", "normal"],
   ["47332211", "Vílchez Cruz", "Sofía Isabel", "1995-05-03", "955667788", "Calle Las Flores 330, SMP", "Parque Zonal", "Venta de golosinas", "normal"],
   ["43556677", "Paucar Ticona", "Hugo Martín", "1984-10-15", "944332211", "Jr. Junín 77, Rímac", "Puente Trujillo", "Zapatería", "normal"],
+  ["46112233", "Quispe Salas", "María", "1988-06-12", "987333444", "Jr. Tacna 410, Cercado de Lima", "Frente a la iglesia", "Venta de abarrotes", "normal"],
 ];
 
 const clientes: Cliente[] = clientesRaw.map((r, i) => ({
@@ -123,6 +124,7 @@ function build(): Db {
       { id: "r1", nombre: "Juan Pérez", celular: "987111222", usuario: "jperez", activo: true },
       { id: "r2", nombre: "María Quispe", celular: "987333444", usuario: "mquispe", activo: true },
       { id: "r3", nombre: "Luis Rojas", celular: "987555666", usuario: "lrojas", activo: false },
+      { id: "r-u-admin", nombre: "Prestamista principal", celular: "987000111", usuario: "admin", activo: true },
     ],
     clientes,
     creditos,
@@ -133,13 +135,17 @@ function build(): Db {
       { id: "ci3", recuperadorId: "r1", fecha: "2026-11-30", sistema: 1315.2, entregado: 1300, estado: "abierto" },
     ],
     usuarios: [
-      { id: "u-admin", usuario: "admin", nombre: "Prestamista principal", clave: "demo1234", activo: true, perfiles: ["prestamista"], recuperadorId: null, clienteId: null },
-      ...clientes.slice(0, 6).map((c) => ({ id: `u-${c.id}`, usuario: c.dni, nombre: `${c.nombres} ${c.apellidos}`, clave: "demo1234", activo: true, perfiles: ["cliente" as const], recuperadorId: null, clienteId: c.id })),
-      { id: "u-r2", usuario: "mquispe", nombre: "María Quispe", clave: "demo1234", activo: true, perfiles: ["recuperador", "prestamista"], recuperadorId: "r2", clienteId: null },
+      usr({ id: "u-admin", usuario: "admin", nombre: "Prestamista principal", dni: "40000001", celular: "987000111", correo: "admin@mamytuyni.pe", perfiles: ["prestamista", "recuperador"], recuperadorId: "r-u-admin", ultimoAcceso: "2026-12-01T18:20" }),
+      ...clientes.slice(0, 6).map((c) => usr({ id: `u-${c.id}`, usuario: c.dni, nombre: `${c.nombres} ${c.apellidos}`, dni: c.dni, celular: c.celular, perfiles: ["cliente"], clienteId: c.id })),
+      usr({ id: "u-r1", usuario: "jperez", nombre: "Juan Pérez", dni: "41000002", celular: "987111222", perfiles: ["recuperador"], recuperadorId: "r1", ultimoAcceso: "2026-12-02T08:05" }),
+      usr({ id: "u-r2", usuario: "mquispe", nombre: "María Quispe", dni: "46112233", celular: "987333444", perfiles: ["recuperador", "cliente"], recuperadorId: "r2", clienteId: "cl13", ultimoAcceso: "2026-12-02T07:50" }),
+      usr({ id: "u-r3", usuario: "lrojas", nombre: "Luis Rojas", dni: "42000003", celular: "987555666", activo: false, perfiles: ["recuperador"], recuperadorId: "r3" }),
     ],
     seq: 15,
   };
 }
+
+const usr = (u: Partial<Usuario> & Pick<Usuario, "id" | "usuario" | "nombre" | "perfiles">): Usuario => ({ clave: "demo1234", activo: true, recuperadorId: null, clienteId: null, dni: "", celular: "", correo: "", ultimoAcceso: null, debeCambiarClave: false, historial: [], ...u });
 
 export function seedDb(): Db {
   return sincronizarUsuarios(normalizarClientes(build()));
