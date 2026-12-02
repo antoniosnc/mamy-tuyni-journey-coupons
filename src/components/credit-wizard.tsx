@@ -13,7 +13,7 @@ import { productosActivos } from "@/lib/productos";
 import { esCreditoPropio } from "@/lib/usuarios";
 import { findRate, fmtMoney, TODAY, type Modalidad, type ProductoId } from "@/lib/finance";
 
-const PASOS = ["Cliente", "Producto", "Monto", "Cuotas", "Modalidad", "Recuperador", "Cronograma", "Guardar"];
+const PASOS = ["Cliente", "Producto y monto", "Cuotas", "Modalidad", "Recuperador", "Cronograma", "Guardar"];
 
 export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propuestoPor: string | null; onSaved: (id: string) => void; clienteInicial?: string | undefined }) {
   const db = useDb();
@@ -25,13 +25,15 @@ export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propue
   const [prod, setProd] = useState<ProductoId | null>(null);
   const [montoTxt, setMontoTxt] = useState("");
   const [nTxt, setNTxt] = useState("");
+  const [cuotasBorradas, setCuotasBorradas] = useState(false);
+  const [montoFoco, setMontoFoco] = useState(false);
   const [modalidad, setModalidad] = useState<Modalidad>("todos");
   const [rec, setRec] = useState<string | null>(propuestoPor);
   const [desembolso, setDesembolso] = useState(TODAY);
 
   const activos = productosActivos(db);
   const p = activos.find((x) => x.id === prod);
-  const monto = Number(montoTxt);
+  const monto = Number(montoTxt) || 0;
   const rango = p && monto ? findRate(p.rangos, monto) : null;
   const n = Number(nTxt);
   const nOk = !!p && Number.isInteger(n) && n >= p.minCuotas && n <= p.maxCuotas;
@@ -44,7 +46,14 @@ export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propue
   );
 
   const recOk = !!rec && !!clienteId && !esCreditoPropio(db, rec, clienteId);
-  const puede = [!!clienteId, !!p, !!rango, nOk, !!p, recOk && !!p, cuotas.length > 0 && recOk, !!p && !!rango && nOk && recOk][paso];
+  const puede = [!!clienteId, !!p && !!rango, nOk, !!p, recOk && !!p, cuotas.length > 0 && recOk, !!p && !!rango && nOk && recOk][paso];
+  const ultimo = PASOS.length - 1;
+  const elegirProducto = (id: string) => {
+    const np = activos.find((x) => x.id === id);
+    setProd(np ? np.id : null);
+    if (np && nTxt && (n < np.minCuotas || n > np.maxCuotas)) { setNTxt(""); setCuotasBorradas(true); }
+  };
+  const fmtNum = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const guardar = () => {
     if (!clienteId || !p || !rango || !rec) return;
@@ -80,51 +89,58 @@ export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propue
       )}
 
       {paso === 1 && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-4">
           {!activos.length && <p className="text-sm text-muted-foreground">No hay productos activos.</p>}
-          {activos.map((x) => (
-            <Button variant="choice" key={x.id} className={opt(x.id === prod)} onClick={() => { setProd(x.id); setNTxt(""); }}>
-              <p className="text-lg font-bold">{x.nombre}</p>
-              <p className="text-sm text-muted-foreground">Pago cada {x.periodo} {x.periodo === 1 ? "día" : "días"}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{x.minCuotas} a {x.maxCuotas} cuotas · TEA desde {Math.min(...x.rangos.map((r) => r.tea)) * 100}%</p>
-            </Button>
-          ))}
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="min-w-0 space-y-1.5">
+              <label className="text-sm font-medium" htmlFor="producto">Producto</label>
+              <select id="producto" className="h-14 w-full rounded-md border border-input bg-background px-3 text-base" value={prod ?? ""} onChange={(e) => elegirProducto(e.target.value)}>
+                <option value="" disabled>Elige un producto</option>
+                {activos.map((x) => <option key={x.id} value={x.id}>{x.nombre} — pago cada {x.periodo} {x.periodo === 1 ? "día" : "días"}</option>)}
+              </select>
+              {p && <p className="text-sm text-muted-foreground">{p.minCuotas} a {p.maxCuotas} cuotas · Montos de {fmtMoney(p.rangos[0]?.min ?? 0)} a {fmtMoney(p.rangos.at(-1)?.max ?? 0)}</p>}
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <label className="text-sm font-medium" htmlFor="monto">Monto del préstamo (S/)</label>
+              <Input id="monto" inputMode="decimal" disabled={!p} className="h-14 text-2xl font-bold" placeholder="5,000.00"
+                value={montoFoco || !montoTxt ? montoTxt : fmtNum(monto)}
+                onFocus={() => setMontoFoco(true)} onBlur={() => setMontoFoco(false)}
+                onChange={(e) => { const v = e.target.value.replace(/[^\d.]/g, ""); if (/^\d*(\.\d{0,2})?$/.test(v)) setMontoTxt(v); }} />
+            </div>
+          </div>
+          {p && montoTxt && (
+            <div data-testid="tasa" className={cn("rounded-xl p-4", rango ? "bg-success/10 text-success" : "bg-danger/10 text-danger")}>
+              {rango ? (<><p className="text-sm">Tasa que corresponde</p><p className="text-2xl font-bold">TEA {(rango.tea * 100).toFixed(0)}%</p><p className="text-sm">{fmtMoney(rango.min)} a {fmtMoney(rango.max)}</p></>)
+                : <p className="text-sm font-medium">El monto debe estar entre {fmtMoney(p.rangos[0]?.min ?? 0)} y {fmtMoney(p.rangos.at(-1)?.max ?? 0)} para el producto {p.nombre}</p>}
+            </div>
+          )}
+          {p && (
+            <ul className="space-y-1 text-sm">
+              {p.rangos.map((r) => <li key={r.min} className={cn("flex justify-between gap-3 rounded-md px-3 py-1.5", rango === r ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground")}><span>{fmtMoney(r.min)} – {fmtMoney(r.max)}</span><span>TEA {(r.tea * 100).toFixed(0)}%</span></li>)}
+            </ul>
+          )}
         </div>
       )}
 
       {paso === 2 && p && (
         <div className="max-w-md space-y-3">
-          <label className="text-sm font-medium" htmlFor="monto">Monto del préstamo (S/)</label>
-          <Input id="monto" inputMode="decimal" className="h-14 text-2xl font-bold" value={montoTxt} onChange={(e) => setMontoTxt(e.target.value.replace(/[^\d.]/g, ""))} placeholder="5000" />
-          {montoTxt && (rango ? (
-            <div className="rounded-xl bg-success/10 p-4 text-success"><p className="text-sm">Tasa que corresponde</p><p className="text-2xl font-bold">TEA {(rango.tea * 100).toFixed(0)}%</p><p className="text-xs">Rango {fmtMoney(rango.min)} a {fmtMoney(rango.max)}</p></div>
-          ) : (
-            <div className="rounded-xl bg-danger/10 p-4 text-sm font-medium text-danger">Monto fuera de rango. Debe estar entre {fmtMoney(p.rangos[0]?.min ?? 0)} y {fmtMoney(p.rangos.at(-1)?.max ?? 0)}.</div>
-          ))}
-          <div className="text-xs text-muted-foreground">
-            {p.rangos.map((r) => <p key={r.min}>{fmtMoney(r.min)} – {fmtMoney(r.max)}: {(r.tea * 100).toFixed(0)}%</p>)}
-          </div>
-        </div>
-      )}
-
-      {paso === 3 && p && (
-        <div className="max-w-md space-y-3">
           <label className="text-sm font-medium" htmlFor="ncuotas">Número de cuotas ({p.minCuotas} a {p.maxCuotas})</label>
-          <Input id="ncuotas" inputMode="numeric" className="h-14 text-2xl font-bold" value={nTxt} onChange={(e) => setNTxt(e.target.value.replace(/\D/g, ""))} />
+          <Input id="ncuotas" inputMode="numeric" className="h-14 text-2xl font-bold" value={nTxt} onChange={(e) => { setNTxt(e.target.value.replace(/\D/g, "")); setCuotasBorradas(false); }} />
+          {cuotasBorradas && !nTxt && <p className="text-sm font-medium text-danger">El número de cuotas elegido no entra en el rango del nuevo producto; vuelve a ingresarlo.</p>}
           {nTxt && !nOk && <p className="text-sm font-medium text-danger">Ingresa entre {p.minCuotas} y {p.maxCuotas} cuotas.</p>}
           <label className="block pt-2 text-sm font-medium" htmlFor="desembolso">Fecha de desembolso</label>
           <Input id="desembolso" type="date" className="h-12" value={desembolso} onChange={(e) => e.target.value && setDesembolso(e.target.value)} />
         </div>
       )}
 
-      {paso === 4 && (
+      {paso === 3 && (
         <div className="grid gap-3 sm:grid-cols-2">
           <Button variant="choice" className={opt(modalidad === "todos")} onClick={() => setModalidad("todos")}><p className="font-bold">Cobra todos los días</p><p className="text-sm text-muted-foreground">Incluye domingos y feriados</p></Button>
           <Button variant="choice" className={opt(modalidad === "sin_domingos")} onClick={() => setModalidad("sin_domingos")}><p className="font-bold">No cobra domingos ni feriados</p><p className="text-sm text-muted-foreground">El vencimiento pasa al siguiente día hábil</p></Button>
         </div>
       )}
 
-      {paso === 5 && (
+      {paso === 4 && (
         <div className="grid gap-3 sm:grid-cols-2">
           {db.recuperadores.filter((r) => r.activo && !!clienteId && !esCreditoPropio(db, r.id, clienteId)).map((r) => (
             <Button variant="choice" key={r.id} className={opt(rec === r.id)} onClick={() => setRec(r.id)}><p className="font-bold">{r.nombre}</p><p className="text-sm text-muted-foreground">Cel. {r.celular}</p></Button>
@@ -132,9 +148,9 @@ export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propue
         </div>
       )}
 
-      {paso === 6 && <ScheduleTable cuotas={cuotas} />}
+      {paso === 5 && <ScheduleTable cuotas={cuotas} />}
 
-      {paso === 7 && cliente && p && rango && (
+      {paso === 6 && cliente && p && rango && (
         <div className="max-w-lg space-y-2 rounded-xl border bg-card p-5 text-sm">
           {[
             ["Cliente", nombreCliente(cliente)], ["Producto", p.nombre], ["Monto", fmtMoney(monto)], ["TEA", `${(rango.tea * 100).toFixed(0)}%`],
@@ -147,13 +163,13 @@ export function CreditWizard({ propuestoPor, onSaved, clienteInicial }: { propue
 
       <div className="sticky bottom-20 mt-6 flex gap-3 md:bottom-4">
         {paso > 0 && <Button variant="outline" size="lg" className="h-12 flex-1 sm:flex-none" onClick={() => setPaso(paso - 1)}><ChevronLeft /> Atrás</Button>}
-        {paso < 7 ? (
+        {paso < ultimo ? (
           <Button size="lg" className="h-12 flex-1 sm:flex-none" disabled={!puede} onClick={() => setPaso(paso + 1)}>Siguiente <ChevronRight /></Button>
         ) : (
           <Button size="lg" className="h-12 flex-1 sm:flex-none" disabled={!puede} onClick={guardar}><Check /> {propuestoPor ? "Enviar propuesta" : "Guardar crédito"}</Button>
         )}
       </div>
-      {cuotas.length > 0 && paso < 6 && paso > 2 && <p className="mt-3 text-sm text-muted-foreground">Cuota estimada: <Money v={cuotas[0]?.cuota ?? 0} className="font-semibold text-foreground" /></p>}
+      {cuotas.length > 0 && paso < 5 && paso > 1 && <p className="mt-3 text-sm text-muted-foreground">Cuota estimada: <Money v={cuotas[0]?.cuota ?? 0} className="font-semibold text-foreground" /></p>}
     </div>
   );
 }
