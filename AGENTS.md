@@ -29,6 +29,32 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
+## Fuente de verdad
+
+Lee `docs/MASTER.md` antes de cambiar código. Es el documento maestro: reglas de negocio, motor de cálculo, modelo de datos, pantallas, plan por fases y decisiones. Si una regla cambia, se actualiza ahí primero, luego las pruebas y luego el código.
+
+## Base de datos y desarrollo (decisiones 46 y 47 de docs/MASTER.md)
+
+Este proyecto **no** usa la base de datos de Lovable (Lovable Cloud). Usa un proyecto propio de Supabase. La carpeta `supabase/` (migraciones, seed y pruebas pgTAP) se escribe desde Antigravity con la CLI de Supabase. La regla "Database" del bloque de Lovable solo aplicaría si se activara Lovable Cloud.
+
+## Reglas de oro (sección 2 de docs/MASTER.md)
+
+1. El dinero se calcula en la base de datos, en funciones SQL `fn_*`. El frontend solo las llama. Los helpers de cálculo del prototipo (`src/lib/finance.ts`, `pagos.ts`, `creditos.ts`) quedan solo como referencia para las pruebas.
+2. Nunca `float` para dinero: montos `numeric(12,2)`, tasas `numeric(9,6)`.
+3. Redondeo como el ROUND de Excel: a 2 decimales, mitad hacia arriba, en cada paso.
+4. Los 4 casos de prueba del Excel (sección 6.5) deben pasar siempre.
+5. Toda tabla nueva lleva migración SQL versionada y políticas RLS. Nada de cambios manuales en el panel de Supabase.
+6. No se borra nada financiero: créditos, cuotas y pagos solo cambian de estado; las anulaciones guardan quién, cuándo y por qué.
+7. El recuperador se asigna al crédito (`creditos.recuperador_id`), nunca al cliente.
+8. Tasas, tramos, periodos, cuotas, mora, comisión, feriados y nombre del negocio son editables, nunca fijos en el código.
+9. Interfaz en español (Perú), mobile-first, fechas `dd/mm/aaaa`, zona horaria `America/Lima`.
+10. Cambios pequeños y probados; probar con los 3 perfiles antes de seguir.
+11. Un usuario puede tener varios perfiles. Los permisos se validan en la base de datos; el perfil activo solo decide el menú.
+12. El perfil de administración se llama "Prestamista" en toda la interfaz.
+13. Respeta la base técnica: TanStack Start con rutas por archivos en `src/routes/`; no crees `src/pages/`, no edites `src/routeTree.gen.ts` y no agregues a `vite.config.ts` plugins que ya trae `@lovable.dev/vite-tanstack-config`.
+14. Trabaja en ramas: `main` se sincroniza con Lovable y nunca se reescribe.
+15. "Hoy" lo da la base de datos (`current_date` en `America/Lima`), nunca una fecha fija ni el reloj del celular.
+
 ## Prototype architecture
 - Keep this explicitly requested demonstration frontend-only, with deterministic seed data and browser-local demo state; no real authentication or shared storage is implied.
 - Use separate TanStack leaf routes under role-specific layouts; menu filtering and demo guards prevent accidental cross-profile navigation.
