@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft, HandCoins } from "lucide-react";
+import { HandCoins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreditoAcciones, RenovacionTag } from "@/components/credito-acciones";
 import { renovacionEnTramite, renovadoPor } from "@/lib/creditos";
 import { Card, Empty, EstadoBadge, Field, Money, Stat } from "@/components/bits";
+import { BarraInterna } from "@/components/interaccion";
 import { ScheduleTable } from "@/components/schedule-table";
 import { PagosList } from "@/components/pagos-list";
 import { useDb } from "@/lib/store";
@@ -20,14 +21,14 @@ function Detalle() {
   const { id } = Route.useParams();
   const db = useDb();
   const c = db.creditos.find((x) => x.id === id);
-  if (!c) return <Empty text="Crédito no encontrado" />;
+  if (!c) return <><BarraInterna volver={{ to: "/p/creditos" }} migas={[{ label: "Créditos", link: { to: "/p/creditos" } }, { label: id }]} /><Empty text="Crédito no encontrado" /></>;
   const i = infoCredito(db, c);
   const cli = db.clientes.find((x) => x.id === c.clienteId);
   const pagos = db.pagos.filter((p) => p.creditoId === c.id);
   const tramite = renovacionEnTramite(db, c.id) ?? renovadoPor(db, c.id);
   return (
     <>
-      <Link to="/p/creditos" className="no-print mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"><ChevronLeft className="size-4" /> Créditos</Link>
+      <div className="no-print"><BarraInterna volver={{ to: "/p/creditos" }} migas={[{ label: "Créditos", link: { to: "/p/creditos" } }, { label: c.id }]} /></div>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2"><h1 className="text-2xl font-bold">{c.id}</h1><EstadoBadge e={c.estado} /><RenovacionTag c={c} /></div>

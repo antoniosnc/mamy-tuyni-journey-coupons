@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CreditWizard } from "@/components/credit-wizard";
 import { CreditoAcciones } from "@/components/credito-acciones";
 import { Empty, EstadoBadge, Money, PageHeader } from "@/components/bits";
+import { BarraInterna } from "@/components/interaccion";
 import { useDb, useSesion } from "@/lib/store";
 import { nombreCliente } from "@/lib/actions";
 import { bloqueoEditarAnular } from "@/lib/creditos";
@@ -26,11 +27,13 @@ function Proponer() {
   const ed = editar ? db.creditos.find((c) => c.id === editar) : undefined;
   const bloqueo = editar ? (ed ? bloqueoEditarAnular(ed, s) : "Crédito no encontrado") : null;
   const mias = db.creditos.filter((c) => c.estado === "por_aprobar" && c.propuestoPor === s?.id);
+  const titulo = ed ? `Editar crédito ${ed.id}` : "Proponer crédito";
   return (
     <>
-      <PageHeader title={ed ? `Editar crédito ${ed.id}` : "Proponer crédito"} />
+      <BarraInterna volver={{ to: "/r" }} migas={[{ label: "Mi ruta", link: { to: "/r" } }, { label: titulo }]} />
+      <PageHeader title={titulo} />
       {bloqueo ? <Empty text={bloqueo} /> : (
-        <CreditWizard key={`${cliente ?? ""}|${editar ?? ""}`} clienteInicial={cliente} editar={ed} propuestoPor={s?.id ?? "r1"} onSaved={() => void nav({ to: "/r" })} />
+        <CreditWizard key={`${cliente ?? ""}|${editar ?? ""}`} clienteInicial={cliente} editar={ed} propuestoPor={s?.id ?? "r1"} onCancel={() => void nav({ to: "/r" })} onSaved={() => void nav({ to: "/r" })} />
       )}
       {!ed && mias.length > 0 && (
         <section className="mt-8">

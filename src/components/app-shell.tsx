@@ -63,13 +63,15 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
 
   const cliente = rol === "cliente" ? db.clientes.find((c) => c.id === sesion?.id) : undefined;
   const recuperador = db.recuperadores.find((r) => r.id === sesion?.id);
-  const ok = listo && sesion?.rol === rol && (rol !== "cliente" || !!cliente?.claveCambiada) && (rol !== "recuperador" || !!recuperador?.activo);
+  const usuario = db.usuarios.find((u) => u.id === sesion?.usuarioId);
+  const requiereClave = !!usuario?.debeCambiarClave || (rol === "cliente" && !!cliente && !cliente.claveCambiada);
+  const ok = listo && sesion?.rol === rol && !!usuario?.activo && !requiereClave && (rol !== "recuperador" || !!recuperador?.activo);
   useEffect(() => {
     if (!listo) return;
     if (sesion && sesion.rol !== rol) void nav({ to: destino(sesion.rol) });
-    else if (!sesion || (rol === "recuperador" && !recuperador?.activo)) void nav({ to: "/" });
-    else if (rol === "cliente" && cliente && !cliente.claveCambiada) void nav({ to: "/cambiar-clave" });
-  }, [listo, sesion, rol, cliente, recuperador, nav]);
+    else if (!sesion || !usuario?.activo || (rol === "recuperador" && !recuperador?.activo)) void nav({ to: "/" });
+    else if (requiereClave) void nav({ to: "/cambiar-clave" });
+  }, [listo, sesion, rol, usuario, requiereClave, recuperador, nav]);
 
   if (!ok) {
     return (
@@ -79,12 +81,11 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
     );
   }
   const nombre =
-    rol === "prestamista" ? (db.usuarios.find((u) => u.id === sesion.usuarioId)?.nombre ?? "Prestamista") : rol === "recuperador" ? db.recuperadores.find((r) => r.id === sesion.id)?.nombre : cliente ? `${cliente.nombres.split(" ")[0]} ${cliente.apellidos.split(" ")[0]}` : "";
+    rol === "prestamista" ? (usuario?.nombre ?? "Prestamista") : rol === "recuperador" ? recuperador?.nombre : cliente ? `${cliente.nombres.split(" ")[0]} ${cliente.apellidos.split(" ")[0]}` : "";
   const salir = () => {
     setSesion(null);
     void nav({ to: "/" });
   };
-  const usuario = db.usuarios.find((u) => u.id === sesion.usuarioId);
   const otros = (usuario?.perfiles ?? []).filter((p) => p !== rol);
   const cambiar = (p: Rol) => {
     if (!usuario) return;

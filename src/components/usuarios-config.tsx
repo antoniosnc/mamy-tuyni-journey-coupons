@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Paginacion, SinResultados, usePaginacion } from "@/components/paginacion";
-import { ArrowLeft, CheckCircle2, Copy, KeyRound, MessageCircle, Pencil, Plus, Power, Save, Search } from "lucide-react";
+import { CheckCircle2, Copy, KeyRound, MessageCircle, Pencil, Plus, Power, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { BarraInterna, ConfirmDialog, FormActions, irAlPrimerError, useGuardando, useSalirSinGuardar } from "@/components/interaccion";
 import { getDb, update, useDb, useSesion } from "@/lib/store";
 import { bloqueoEstado, generarClave, guardarUsuario, PERFIL_LABEL, restablecerClave, sugerirUsuario, type UsuarioDatos } from "@/lib/usuarios";
 import { cn } from "@/lib/utils";
@@ -26,46 +27,41 @@ export function UsuariosConfig({ dni, ver }: { dni?: string | undefined; ver?: s
     return c ? { nombre: `${c.nombres} ${c.apellidos}`, dni: c.dni, celular: c.celular, correo: "", usuario: c.dni, perfil: "cliente", activo: true } : null;
   };
   const [draft, setDraft] = useState<UsuarioDatos | null>(inicial);
-  const [usuarioTocado, setUsuarioTocado] = useState(false);
-  const [errores, setErrores] = useState<string[]>([]);
   const [aviso, setAviso] = useState("");
   const [filtro, setFiltro] = useState<Rol | "todos">("todos");
   const [q, setQ] = useState("");
   const [clave, setClave] = useState<{ nombre: string; usuario: string; celular: string; clave: string } | null>(null);
   const [reset, setReset] = useState<Usuario | null>(null);
+  const [desactivar, setDesactivar] = useState<Usuario | null>(null);
 
   const abrir = (u?: Usuario) => {
     setDraft(u ? { id: u.id, nombre: u.nombre, dni: u.dni, celular: u.celular, correo: u.correo, usuario: u.usuario, perfil: u.perfiles[0] ?? "", activo: u.activo } : { nombre: "", dni: "", celular: "", correo: "", usuario: "", perfil: "", activo: true });
-    setUsuarioTocado(!!u); setErrores([]); setAviso("");
-  };
-  const cambiar = (p: Partial<UsuarioDatos>) => setDraft((d) => {
-    if (!d) return d;
-    const n = { ...d, ...p };
-    if (!d.id && !usuarioTocado && !("usuario" in p)) n.usuario = sugerirUsuario(n.nombre, n.dni, n.perfil);
-    return n;
-  });
-  const guardar = () => {
-    if (!draft) return;
-    const nueva = draft.id ? undefined : generarClave();
-    const opts = { yo: sesion?.usuarioId, ...(nueva ? { clave: nueva } : {}) };
-    const es = guardarUsuario(structuredClone(getDb()), draft, opts);
-    setErrores(es);
-    if (es.length) return;
-    update((d) => { guardarUsuario(d, draft, opts); });
-    toast.success(draft.id ? "Usuario actualizado" : "Usuario creado");
-    if (nueva) setClave({ nombre: draft.nombre.trim(), usuario: draft.usuario.trim(), celular: draft.celular, clave: nueva });
-    setAviso(draft.id ? "Los cambios del usuario se guardaron." : "");
-    setDraft(null);
+    setAviso("");
   };
   const alternar = (u: Usuario) => {
     const b = bloqueoEstado(db, u, !u.activo, sesion?.usuarioId);
     if (b) return void toast.error(b);
-    update((d) => { const x = d.usuarios.find((y) => y.id === u.id); if (x) x.activo = !u.activo; });
-    toast.success(`Usuario ${u.activo ? "desactivado" : "activado"}`);
+    if (u.activo) { setDesactivar(u); return; }
+    update((d) => { const x = d.usuarios.find((y) => y.id === u.id); if (x) x.activo = true; });
+    toast.success("Usuario activado");
   };
 
   const dialogos = (
     <>
+      <ConfirmDialog
+        open={!!desactivar}
+        onCancel={() => setDesactivar(null)}
+        title={`¿Desactivar al usuario ${desactivar?.nombre}?`}
+        description="El usuario no podrá iniciar sesión con ningún perfil hasta que lo reactives."
+        confirmLabel="Desactivar"
+        destructive
+        onConfirm={() => {
+          if (!desactivar) return;
+          update((d) => { const x = d.usuarios.find((y) => y.id === desactivar.id); if (x) x.activo = false; });
+          toast.success("Usuario desactivado");
+          setDesactivar(null);
+        }}
+      />
       <AlertDialog open={!!reset} onOpenChange={(o) => !o && setReset(null)}>
         <AlertDialogContent>
           <AlertDialogHeader><AlertDialogTitle>¿Restablecer la contraseña de {reset?.nombre}?</AlertDialogTitle><AlertDialogDescription>Se generará una contraseña temporal y deberá cambiarla en su próximo ingreso.</AlertDialogDescription></AlertDialogHeader>
@@ -92,58 +88,19 @@ export function UsuariosConfig({ dni, ver }: { dni?: string | undefined; ver?: s
   const { visibles, props } = usePaginacion(lista, `${q}|${filtro}`);
   if (draft)
     return (
-      <form noValidate onSubmit={(e) => { e.preventDefault(); guardar(); }} className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold">{draft.id ? `Editar usuario: ${draft.usuario}` : "Nuevo usuario"}</h2>
-          <Button type="button" variant="outline" onClick={() => setDraft(null)}><ArrowLeft /> Volver a usuarios</Button>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="sm:col-span-2 lg:col-span-3">
-            <label htmlFor="usuario-nombre" className="mb-1 block text-sm font-medium">Nombres y apellidos *</label>
-            <Input id="usuario-nombre" autoFocus className="h-12" value={draft.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} />
-          </div>
-          <div>
-            <label htmlFor="usuario-dni" className="mb-1 block text-sm font-medium">DNI *</label>
-            <Input id="usuario-dni" inputMode="numeric" maxLength={8} className="h-12" value={draft.dni} onChange={(e) => cambiar({ dni: e.target.value.replace(/\D/g, "") })} />
-          </div>
-          <div>
-            <label htmlFor="usuario-celular" className="mb-1 block text-sm font-medium">Celular *</label>
-            <Input id="usuario-celular" inputMode="tel" maxLength={9} className="h-12" value={draft.celular} onChange={(e) => cambiar({ celular: e.target.value.replace(/\D/g, "") })} />
-          </div>
-          <div>
-            <label htmlFor="usuario-correo" className="mb-1 block text-sm font-medium">Correo</label>
-            <Input id="usuario-correo" type="email" className="h-12" value={draft.correo} onChange={(e) => cambiar({ correo: e.target.value })} />
-          </div>
-          <div>
-            <label htmlFor="usuario-usuario" className="mb-1 block text-sm font-medium">Usuario *</label>
-            <Input id="usuario-usuario" className="h-12" disabled={!!draft.id} placeholder="jperez" value={draft.usuario} onChange={(e) => { setUsuarioTocado(true); cambiar({ usuario: e.target.value }); }} />
-            {draft.id && <p className="mt-1 text-xs text-muted-foreground">El usuario no se puede cambiar.</p>}
-          </div>
-          <div>
-            <label htmlFor="usuario-perfil" className="mb-1 block text-sm font-medium">Perfil *</label>
-            <select id="usuario-perfil" className="h-12 w-full rounded-md border border-input bg-background px-3 text-sm" value={draft.perfil} onChange={(e) => cambiar({ perfil: e.target.value as Rol | "" })}>
-              <option value="">Elige un perfil</option>
-              {PERFILES.map((r) => <option key={r} value={r}>{PERFIL_LABEL[r]}</option>)}
-            </select>
-            <p className="mt-1 text-xs text-muted-foreground">Para darle otro perfil, ve a Configuración → Perfiles</p>
-          </div>
-          <div>
-            <label htmlFor="usuario-activo" className="mb-1 block text-sm font-medium">Estado</label>
-            <div className="flex h-12 items-center gap-3"><Switch id="usuario-activo" checked={draft.activo} onCheckedChange={(activo) => cambiar({ activo })} /><span className="text-sm">{draft.activo ? "Activo" : "Inactivo"}</span></div>
-          </div>
-        </div>
-        {!!errores.length && (
-          <div role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-            <p className="mb-2 font-semibold">Revisa los siguientes datos:</p>
-            <ul className="list-disc space-y-1 pl-5">{errores.map((e) => <li key={e}>{e}</li>)}</ul>
-          </div>
-        )}
-        <div className="flex flex-wrap gap-3 border-t pt-4">
-          <Button type="submit" className="h-12"><Save /> Guardar usuario</Button>
-          <Button type="button" variant="outline" className="h-12" onClick={() => setDraft(null)}>Cancelar</Button>
-        </div>
+      <>
+        <UsuarioForm
+          key={draft.id ?? "nuevo"}
+          inicial={draft}
+          onCancel={() => setDraft(null)}
+          onSaved={(nueva) => {
+            if (nueva) setClave(nueva);
+            setAviso(draft.id ? "Los cambios del usuario se guardaron." : "");
+            setDraft(null);
+          }}
+        />
         {dialogos}
-      </form>
+      </>
     );
 
   const acciones = (u: Usuario, columna = false) => (
@@ -209,5 +166,157 @@ export function UsuariosConfig({ dni, ver }: { dni?: string | undefined; ver?: s
       {lista.length ? <Paginacion {...props} /> : <SinResultados onLimpiar={limpiar} />}
       {dialogos}
     </div>
+  );
+}
+
+function UsuarioForm({
+  inicial,
+  onCancel,
+  onSaved,
+}: {
+  inicial: UsuarioDatos;
+  onCancel: () => void;
+  onSaved: (clave: { nombre: string; usuario: string; celular: string; clave: string } | null) => void;
+}) {
+  const db = useDb();
+  const sesion = useSesion();
+  const [draft, setDraft] = useState<UsuarioDatos>(() => structuredClone(inicial));
+  const [usuarioTocado, setUsuarioTocado] = useState(!!inicial.id);
+  const [enviado, setEnviado] = useState(false);
+  const [tocados, setTocados] = useState<Set<string>>(() => new Set());
+  const [erroresExtra, setErroresExtra] = useState<string[]>([]);
+  const original = useRef(JSON.stringify(inicial));
+  const dirty = JSON.stringify(draft) !== original.current;
+  const salida = useSalirSinGuardar(dirty);
+  const { guardando, ejecutar } = useGuardando();
+
+  const cambiar = (p: Partial<UsuarioDatos>) =>
+    setDraft((d) => {
+      const n = { ...d, ...p };
+      if (!d.id && !usuarioTocado && !("usuario" in p)) n.usuario = sugerirUsuario(n.nombre, n.dni, n.perfil);
+      return n;
+    });
+
+  const campoErr = {
+    nombre: !draft.nombre.trim() ? "Ingresa los nombres y apellidos" : undefined,
+    dni: !/^\d{8}$/.test(draft.dni)
+      ? "El DNI debe tener 8 dígitos"
+      : db.usuarios.some((u) => u.id !== draft.id && u.dni === draft.dni)
+        ? "Ya existe un usuario con ese DNI"
+        : undefined,
+    celular: !/^9\d{8}$/.test(draft.celular) ? "El celular debe tener 9 dígitos y empezar con 9" : undefined,
+    correo: draft.correo.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.correo.trim()) ? "Ingresa un correo válido" : undefined,
+    usuario: !draft.id
+      ? !draft.usuario.trim()
+        ? "Ingresa el usuario"
+        : db.usuarios.some((u) => u.usuario.toLowerCase() === draft.usuario.trim().toLowerCase())
+          ? "Ese usuario ya existe"
+          : undefined
+      : undefined,
+    perfil: !draft.perfil ? "Elige el perfil" : undefined,
+  };
+  const err = (k: keyof typeof campoErr) => (enviado || tocados.has(k) ? campoErr[k] : undefined);
+
+  const guardar = () => {
+    setEnviado(true);
+    const nueva = draft.id ? undefined : generarClave();
+    const opts = { yo: sesion?.usuarioId, ...(nueva ? { clave: nueva } : {}) };
+    const es = guardarUsuario(structuredClone(getDb()), draft, opts);
+    const mensajesCampo = new Set(Object.values(campoErr).filter(Boolean));
+    setErroresExtra(es.filter((m) => !mensajesCampo.has(m)));
+    if (es.length) {
+      toast.error("Revisa los campos marcados");
+      irAlPrimerError();
+      return;
+    }
+    ejecutar(() => {
+      update((d) => {
+        guardarUsuario(d, draft, opts);
+      });
+      toast.success(draft.id ? "Usuario actualizado" : "Usuario creado");
+      salida.permitir();
+      onSaved(nueva ? { nombre: draft.nombre.trim(), usuario: draft.usuario.trim(), celular: draft.celular, clave: nueva } : null);
+    });
+  };
+
+  const titulo = draft.id ? `Editar usuario: ${draft.usuario}` : "Nuevo usuario";
+  return (
+    <form
+      noValidate
+      onBlurCapture={(e) => {
+        const id = (e.target as HTMLElement).id.replace(/^usuario-/, "");
+        if (id && !tocados.has(id)) setTocados((t) => new Set(t).add(id));
+      }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        guardar();
+      }}
+      className="space-y-6"
+    >
+      <BarraInterna
+        onVolver={() => salida.pedir(onCancel)}
+        migas={[{ label: "Configuración" }, { label: "Usuarios" }, { label: draft.id ? "Editar" : "Nuevo" }]}
+      />
+      <h2 className="text-xl font-bold">{titulo}</h2>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="sm:col-span-2 lg:col-span-3">
+          <label htmlFor="usuario-nombre" className="mb-1 block text-sm font-medium">
+            Nombres y apellidos <span className="text-danger">*</span>
+          </label>
+          <Input id="usuario-nombre" autoFocus aria-invalid={!!err("nombre")} className="h-12" value={draft.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} />
+          {err("nombre") && <p className="mt-1 text-xs text-danger">{err("nombre")}</p>}
+        </div>
+        <div>
+          <label htmlFor="usuario-dni" className="mb-1 block text-sm font-medium">
+            DNI <span className="text-danger">*</span>
+          </label>
+          <Input id="usuario-dni" inputMode="numeric" maxLength={8} aria-invalid={!!err("dni")} className="h-12" value={draft.dni} onChange={(e) => cambiar({ dni: e.target.value.replace(/\D/g, "") })} />
+          {err("dni") && <p className="mt-1 text-xs text-danger">{err("dni")}</p>}
+        </div>
+        <div>
+          <label htmlFor="usuario-celular" className="mb-1 block text-sm font-medium">
+            Celular <span className="text-danger">*</span>
+          </label>
+          <Input id="usuario-celular" inputMode="tel" maxLength={9} aria-invalid={!!err("celular")} className="h-12" value={draft.celular} onChange={(e) => cambiar({ celular: e.target.value.replace(/\D/g, "") })} />
+          {err("celular") && <p className="mt-1 text-xs text-danger">{err("celular")}</p>}
+        </div>
+        <div>
+          <label htmlFor="usuario-correo" className="mb-1 block text-sm font-medium">Correo</label>
+          <Input id="usuario-correo" type="email" aria-invalid={!!err("correo")} className="h-12" value={draft.correo} onChange={(e) => cambiar({ correo: e.target.value })} />
+          {err("correo") && <p className="mt-1 text-xs text-danger">{err("correo")}</p>}
+        </div>
+        <div>
+          <label htmlFor="usuario-usuario" className="mb-1 block text-sm font-medium">
+            Usuario <span className="text-danger">*</span>
+          </label>
+          <Input id="usuario-usuario" aria-invalid={!!err("usuario")} className="h-12" disabled={!!draft.id} placeholder="jperez" value={draft.usuario} onChange={(e) => { setUsuarioTocado(true); cambiar({ usuario: e.target.value }); }} />
+          {draft.id && <p className="mt-1 text-xs text-muted-foreground">El usuario no se puede cambiar.</p>}
+          {err("usuario") && <p className="mt-1 text-xs text-danger">{err("usuario")}</p>}
+        </div>
+        <div>
+          <label htmlFor="usuario-perfil" className="mb-1 block text-sm font-medium">
+            Perfil <span className="text-danger">*</span>
+          </label>
+          <select id="usuario-perfil" aria-invalid={!!err("perfil")} className="h-12 w-full rounded-md border border-input bg-background px-3 text-sm" value={draft.perfil} onChange={(e) => cambiar({ perfil: e.target.value as Rol | "" })}>
+            <option value="">Elige un perfil</option>
+            {PERFILES.map((r) => <option key={r} value={r}>{PERFIL_LABEL[r]}</option>)}
+          </select>
+          {err("perfil") && <p className="mt-1 text-xs text-danger">{err("perfil")}</p>}
+          <p className="mt-1 text-xs text-muted-foreground">Para darle otro perfil, ve a Configuración → Perfiles</p>
+        </div>
+        <div>
+          <label htmlFor="usuario-activo" className="mb-1 block text-sm font-medium">Estado</label>
+          <div className="flex h-12 items-center gap-3"><Switch id="usuario-activo" checked={draft.activo} onCheckedChange={(activo) => cambiar({ activo })} /><span className="text-sm">{draft.activo ? "Activo" : "Inactivo"}</span></div>
+        </div>
+      </div>
+      {!!erroresExtra.length && (
+        <div role="alert" data-error="true" className="rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
+          <p className="mb-2 font-semibold">No se pudo guardar:</p>
+          <ul className="list-disc space-y-1 pl-5">{erroresExtra.map((e) => <li key={e}>{e}</li>)}</ul>
+        </div>
+      )}
+      <FormActions onCancel={() => salida.pedir(onCancel)} guardando={guardando} label="Guardar usuario" />
+      {salida.dialogo}
+    </form>
   );
 }

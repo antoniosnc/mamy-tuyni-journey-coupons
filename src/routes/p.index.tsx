@@ -24,7 +24,7 @@ function Panel() {
   const pendiente = round2(infos.reduce((s, i) => s + i.deuda.total, 0));
   const mes = TODAY.slice(0, 7);
   const pm = db.pagos.filter((p) => p.estado === "aplicado" && p.fecha.startsWith(mes));
-  const utilidad = round2(pm.reduce((s, p) => s + p.interes + p.mora, 0));
+  const utilidad = round2(pm.reduce((s, p) => s + p.interes + p.mora + (p.comision ?? 0), 0));
   const chart = (["normal", "potencial", "perdida"] as Clasificacion[]).map((c, i) => ({ name: clasLabel(c), value: db.clientes.filter((x) => x.clasificacion === c).length, fill: `var(--chart-${i + 1})` }));
   const porAprobar = db.creditos.filter((c) => c.estado === "por_aprobar");
   const vouchers = db.pagos.filter((p) => p.estado === "por_validar");
@@ -50,7 +50,7 @@ function Panel() {
         <Stat label="Utilidad del mes" value={<Money v={utilidad} />} hint={<>Intereses <Money v={pm.reduce((s, p) => s + p.interes, 0)} /> · Mora <Money v={pm.reduce((s, p) => s + p.mora, 0)} /></>} tone="success" icon={<TrendingUp />} />
         <Stat label="Clientes" value={db.clientes.length} hint={`${db.recuperadores.filter((r) => r.activo).length} recuperadores activos`} icon={<Banknote />} />
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <h2 className="font-semibold">Clientes por clasificación</h2>
           <div className="mt-3 h-56">

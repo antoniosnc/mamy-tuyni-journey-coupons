@@ -36,7 +36,7 @@ function Aprobacion() {
     <div className="grid gap-3 lg:grid-cols-2">{visibles.map((c) => <Card key={c.id}>
       <div className="flex items-center justify-between gap-2"><Link to="/p/creditos/$id" params={{ id: c.id }} className="font-bold text-primary">{c.id}</Link><EstadoBadge e={c.estado} /></div>
       <p className="mt-2 font-semibold">{nombreCliente(db.clientes.find((x) => x.id === c.clienteId))}</p>
-      <p className="text-sm text-muted-foreground">{condicionesCredito(db, c).nombre} · {c.nCuotas} cuotas · TEA {c.tea * 100}%</p>
+      <p className="text-sm text-muted-foreground">{condicionesCredito(db, c).nombre} · {c.nCuotas} cuotas · TEA {Number((c.tea * 100).toFixed(2))}%</p>
       <p className="my-2 text-xl font-bold"><Money v={c.monto} /></p>
       <p className="text-sm text-muted-foreground">Recuperador: {nombreRec(db, c.recuperadorId)}</p>
       <div className="mt-4 flex gap-2">{c.estado === "por_aprobar" ? <><Button className="h-12 flex-1" onClick={() => { setRec(c.recuperadorId ?? "r1"); setAccion({ id: c.id, tipo: "aprobar" }); }}><Check /> Aprobar</Button><Button variant="outline" className="h-12 flex-1" onClick={() => { setMotivo(""); setAccion({ id: c.id, tipo: "rechazar" }); }}><X /> Rechazar</Button></> : <Button className="h-12 w-full" onClick={() => setAccion({ id: c.id, tipo: "desembolsar" })}><Banknote /> Registrar desembolso</Button>}</div>
@@ -48,7 +48,7 @@ function Aprobacion() {
       {accion?.tipo === "aprobar" && <div><label className="mb-2 block text-sm font-medium">Confirmar recuperador</label><Select value={rec} onValueChange={setRec}><SelectTrigger className="h-12"><SelectValue /></SelectTrigger><SelectContent>{db.recuperadores.filter((r) => r.activo && !db.creditos.some((c) => c.id === accion.id && esCreditoPropio(db, r.id, c.clienteId))).map((r) => <SelectItem key={r.id} value={r.id}>{r.nombre}</SelectItem>)}</SelectContent></Select></div>}
       {accion?.tipo === "rechazar" && <div><label htmlFor="rechazo" className="mb-2 block text-sm font-medium">Motivo del rechazo</label><Textarea id="rechazo" value={motivo} onChange={(e) => setMotivo(e.target.value)} /></div>}
       {accion?.tipo === "desembolsar" && <p className="text-sm">Confirma que el dinero ha sido entregado al cliente. El crédito pasará a Vigente.</p>}
-      <DialogFooter><Button variant="outline" onClick={() => setAccion(null)}>Volver</Button><Button onClick={confirmar} disabled={accion?.tipo === "rechazar" && !motivo.trim()}>Confirmar</Button></DialogFooter>
+      <DialogFooter><Button variant="outline" onClick={() => setAccion(null)}>Cancelar</Button><Button variant={accion?.tipo === "rechazar" ? "destructive" : "default"} onClick={confirmar} disabled={accion?.tipo === "rechazar" && !motivo.trim()}>{accion?.tipo === "rechazar" ? "Rechazar" : "Confirmar"}</Button></DialogFooter>
     </DialogContent></Dialog>
   </>;
 }

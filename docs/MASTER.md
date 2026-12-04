@@ -282,7 +282,7 @@ Automática. Se recalcula cada día (pg_cron) con el **mayor atraso** entre todo
 
 ### 5.9 Cierre de caja
 
-- Cada recuperador cierra su caja una vez al día.
+- Cada recuperador cierra su caja una vez al día. Después de cerrarla ya no registra pagos en efectivo ese día (sí vouchers); el efectivo restante lo cobra el prestamista.
 - El sistema suma lo cobrado en efectivo; el recuperador declara lo entregado; el prestamista confirma lo recibido.
 - Si falta dinero, el cierre se registra y el faltante queda como **deuda del recuperador** hasta que lo regularice.
 - Los vouchers no entran en el efectivo del cierre.

@@ -160,7 +160,7 @@ function build(): Db {
   };
   const dias = ["2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30"];
   for (let k = 0; k < 10; k++) extra(k, dias[k % 5] ?? TODAY, `1${k % 6}:${String(5 + k * 5).padStart(2, "0")}`, "voucher", "aplicado");
-  for (let k = 10; k < 15; k++) extra(k, TODAY, `0${k - 2}:30`, "efectivo", "aplicado");
+  for (let k = 10; k < 15; k++) extra(k, TODAY, `${String(k - 2).padStart(2, "0")}:30`, "efectivo", "aplicado");
   extra(15, TODAY, "12:10", "efectivo", "aplicado", true);
   extra(16, "2026-11-30", "16:40", "efectivo", "aplicado", true);
   for (let k = 17; k < 21; k++) extra(k, TODAY, `1${k - 15}:15`, "voucher", "por_validar");

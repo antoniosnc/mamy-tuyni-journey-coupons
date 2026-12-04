@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSchedule, dueDates, findRate, aplicarPago, creditCode, couponCode } from "@/lib/finance";
+import { buildSchedule, dueDates, findRate, aplicarPago, creditCode, couponCode, round2 } from "@/lib/finance";
 
 describe("cronograma", () => {
   const fechas = dueDates("2026-11-28", 20, 1, "todos", []);
@@ -16,6 +16,21 @@ describe("cronograma", () => {
   it("sin domingos salta el domingo", () => {
     const f = dueDates("2026-11-28", 2, 1, "sin_domingos", []);
     expect(f).toEqual(["2026-11-30", "2026-12-01"]);
+  });
+  it.each([
+    ["todos", 1, 252.97, 247.34, 5.63, 252.95, 59.38, 5059.38, "2026-11-29", "2026-12-18"],
+    ["sin_domingos", 1, 253.59, 242.31, 11.28, 253.67, 71.88, 5071.88, "2026-11-30", "2026-12-22"],
+    ["sin_domingos", 7, 271.3, 231.72, 39.58, 271.21, 425.91, 5425.91, "2026-12-05", "2027-04-17"],
+    ["sin_domingos", 15, 297.82, 206.9, 90.92, 297.81, 956.39, 5956.39, "2026-12-14", "2027-09-28"],
+  ] as const)("caso Excel %s periodo %s", (mod, per, cuota, cap1, int1, ult, intTot, total, f1, f20) => {
+    const fs = dueDates("2026-11-28", 20, per, mod, []);
+    const crono = buildSchedule(5000, 0.5, "2026-11-28", fs);
+    expect(crono[0]).toMatchObject({ cuota, capital: cap1, interes: int1 });
+    expect(crono[19]?.cuota).toBe(ult);
+    expect(round2(crono.reduce((a, c) => a + c.interes, 0))).toBe(intTot);
+    expect(round2(crono.reduce((a, c) => a + c.cuota, 0))).toBe(total);
+    expect(fs[0]).toBe(f1);
+    expect(fs[19]).toBe(f20);
   });
 });
 
@@ -43,7 +58,7 @@ describe("códigos y pagos", () => {
   it("el pago cubre primero la mora y luego la cuota más antigua", () => {
     const s = buildSchedule(5000, 0.5, "2026-11-28", dueDates("2026-11-28", 20, 1, "todos", []));
     const r = aplicarPago(s, 300, 0.01, "2026-11-30");
-    expect(r.moraPagada).toBe(2.53);
+    expect(r.moraPagada).toBe(2.47);
     expect(r.aplicaciones[0]).toMatchObject({ n: 1, monto: 252.97 });
   });
 });

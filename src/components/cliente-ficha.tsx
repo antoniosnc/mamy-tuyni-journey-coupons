@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Card, ClasBadge, EstadoBadge, Field, Money } from "@/components/bits";
+import { ConfirmDialog } from "@/components/interaccion";
 import { update, useDb, useSesion } from "@/lib/store";
 import { infoCredito, nombreRec } from "@/lib/actions";
 import { fmtDate } from "@/lib/finance";
@@ -18,13 +19,15 @@ export function ClienteFicha({ c, perfil }: { c: Cliente; perfil: "p" | "r" }) {
   const db = useDb();
   const sesion = useSesion();
   const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
+  const [confirmarDesactivar, setConfirmarDesactivar] = useState(false);
   const creditos = creditosVisibles(db, sesion).filter((x) => x.clienteId === c.id);
   const usuario = usuarioCliente(db, c.id);
   const bloqueo = bloqueoDesactivar(db, c.id);
   const toggle = () => {
     if (c.activo && bloqueo) { toast.error(bloqueo); return; }
-    update((d) => { const x = d.clientes.find((k) => k.id === c.id); if (x) x.activo = !c.activo; });
-    toast.success(c.activo ? "Cliente desactivado" : "Cliente activado");
+    if (c.activo) { setConfirmarDesactivar(true); return; }
+    update((d) => { const x = d.clientes.find((k) => k.id === c.id); if (x) x.activo = true; });
+    toast.success("Cliente activado");
   };
   const fotos = [
     { src: c.fotoDni, alt: "DNI anverso" },
@@ -97,6 +100,19 @@ export function ClienteFicha({ c, perfil }: { c: Cliente; perfil: "p" | "r" }) {
           {zoom && <img src={zoom.src} alt={zoom.alt} className="max-h-[75vh] w-full rounded-lg object-contain" />}
         </DialogContent>
       </Dialog>
+      <ConfirmDialog
+        open={confirmarDesactivar}
+        onCancel={() => setConfirmarDesactivar(false)}
+        title={`¿Desactivar al cliente ${c.nombres} ${c.apellidos}?`}
+        description="El cliente dejará de aparecer al crear nuevos créditos, pero su historial se conserva."
+        confirmLabel="Desactivar"
+        destructive
+        onConfirm={() => {
+          update((d) => { const x = d.clientes.find((k) => k.id === c.id); if (x) x.activo = false; });
+          toast.success("Cliente desactivado");
+          setConfirmarDesactivar(false);
+        }}
+      />
     </div>
   );
 }
