@@ -1,6 +1,7 @@
 # MamyTuyni — Documento maestro del proyecto
 
-> **Versión:** 1.3 · **Fecha:** 04/12/2026
+> **Versión:** 1.4 · **Fecha:** 05/12/2026
+> **Cambios en v1.4:** revisión de punta a punta del prototipo antes de Supabase (fase 0). Validar voucher con controles, cierre de caja una vez al día, Nuevo crédito fuera del menú y con clientes paginados, búsqueda en Créditos, filtros nuevos en Morosidad y Reportes, y convenciones de interfaz para no repetir errores (decisiones 51 a 58; sección 10.2).
 > **Cambios en v1.3:** el prototipo (fase 0) está terminado y el desarrollo pasa a Google Antigravity. Se documenta la base técnica real del repositorio (TanStack Start), el paso del prototipo a Supabase, el despliegue en Vercel, el trabajo en ramas y el prompt inicial para Antigravity (decisiones 46 a 50).
 > **Cambios en v1.2:** pantalla Usuarios con el diseño de Productos y perfil principal + perfiles adicionales; listados de 10 por página y Top 10 en el panel; producto y monto en un solo paso; renovación con mínimo del 30%; editar y anular créditos (estado Anulado); módulo Pagos; reglas generales de interfaz (decisiones 38 a 45).
 > **Cambios en v1.1:** usuarios con uno o varios perfiles, inicio de sesión con desplegable de perfil, pantalla de Perfiles de acceso, mantenimientos de usuarios, productos y clientes, y prompts del prototipo.
@@ -497,15 +498,15 @@ Mobile-first. En celular, barra de navegación inferior; en computadora, menú l
 | Panel de control | Indicadores del día y del mes; alertas (créditos por aprobar, vouchers por validar, cierres abiertos) |
 | Clientes | Buscar por DNI, nombre o celular; ficha con datos, fotos, mapa, clasificación e historial de créditos |
 | Nuevo crédito | Cliente → producto y monto (un solo paso: combo de producto + monto con la TEA del tramo) → cuotas → modalidad → recuperador → vista previa del cronograma → guardar |
-| Créditos | Botón "Nuevo crédito"; lista con filtros por estado y recuperador; acciones según estado: Ver, Editar y Anular (Por aprobar / Aprobado), Renovar (Vigente); detalle con cronograma, pagos, deuda a la fecha, historial de asignaciones |
+| Créditos | Botón "Nuevo crédito" (el asistente solo se abre desde aquí, desde la ficha del cliente o al renovar; no es una opción del menú); lista con búsqueda por DNI o nombre del cliente (sin importar tildes ni mayúsculas) y filtros por estado y recuperador; acciones según estado: Ver, Editar y Anular (Por aprobar / Aprobado), Renovar (Vigente); detalle con cronograma, pagos, deuda a la fecha, historial de asignaciones |
 | Renovar crédito | Monto a desembolsar (deuda actual + mínimo 30%) → producto y monto fijo → cuotas → modalidad → recuperador → vista previa → guardar |
 | Bandeja de aprobación | Créditos propuestos: aprobar (confirmando recuperador), ajustar o rechazar; luego registrar el desembolso |
 | Asignación de créditos | Ver 8.2 |
 | Vouchers por validar | Foto del voucher junto a los datos del pago: validar (se aplica) o rechazar con motivo |
 | Pagos | Pestañas: Registrar pago (crédito → estado de cuenta → cuánto va a pagar con atajos → vista previa del reparto → efectivo o voucher → confirmar → recibo), Historial (todos los pagos, filtros, ver, recibo, anular el último pago) y Vouchers por validar |
-| Morosidad | Cuotas vencidas: días de atraso, monto, mora, recuperador y clasificación |
+| Morosidad | Cuotas vencidas de créditos vigentes (los demás estados no aparecen): días de atraso, monto, mora, recuperador y clasificación. Búsqueda por cliente, DNI, crédito o recuperador; filtros por días de atraso (1–7, 8–15, 16–30, 31–60, más de 60), por clasificación y por fecha de vencimiento de la cuota (desde y hasta, ambas incluidas; vacías = sin límite). Los totales siguen a los filtros |
 | Cierres de caja | Cierres del día por recuperador, confirmar lo recibido, faltantes pendientes |
-| Reportes | Sección 9 |
+| Reportes | Sección 9. Además del rango de fechas, filtro de Estado en Clientes (activos o inactivos), Créditos (estados del crédito), Cobranzas (aplicado, pendiente de validación, rechazado o anulado; abre en Aplicado) y Cierres de caja (abiertos o confirmados). Recaudación, Deudores y Utilidad no tienen filtro: siempre usan pagos aplicados o créditos vigentes. La exportación respeta el filtro |
 | Configuración | Pestañas Negocio, Productos (con tarifario), Feriados, Usuarios y Perfiles (ver 8.6) |
 
 ### 8.2 Asignación de créditos a recuperadores (prestamista)
@@ -605,6 +606,8 @@ Todos los reportes se filtran por rango de fechas (y por recuperador cuando apli
 | Utilidad mensual | Interés, mora y comisiones cobrados por mes |
 | Cierres de caja | Sistema frente a entregado, faltantes y su regularización |
 
+Filtros comunes: rango de fechas y, en Clientes, Créditos, Cobranzas y Cierres de caja, un filtro de Estado (decisión 57).
+
 ### 9.3 Cuponera
 
 - PDF A4, varios cupones por página, separados por líneas de corte punteadas.
@@ -671,6 +674,13 @@ GitHub: repositorio único compartido por Lovable y Antigravity
 - **Store de demostración:** `src/lib/store.ts` y `src/lib/seed.ts` (35 clientes, 50 créditos), guardado en el navegador. Para que la primera carga del servidor (SSR) coincida con la del navegador, el store parte de una copia fija del servidor.
 - **Listados:** todos usan `usePaginacion`, `Paginacion` y `SinResultados` de `src/components/paginacion.tsx`.
 - **Exportaciones:** el PDF y el Excel se cargan solo cuando se usan, para que la navegación inicial sea liviana.
+- **Búsquedas:** usan `coincideBusqueda` de `src/lib/utils.ts`, que ignora tildes, mayúsculas y espacios repetidos ("huaman" encuentra "Huamán"). Si se busca por nombre, se acepta nombre + apellido y apellido + nombre.
+- **Filtros de listados:** buscador con ícono a la izquierda y combos de filtro en la misma fila (dos columnas en celular). El texto de "Todos los …" debe verse completo. "Limpiar filtros" (en `SinResultados`) devuelve todos los filtros, incluida la búsqueda y las fechas, a su valor inicial. Los totales de la pantalla siguen a los filtros. Las reglas de filtrado van en un helper puro con pruebas (ejemplo: `src/lib/morosidad.ts`).
+- **Rangos de fechas:** "desde" y "hasta" incluyen ambos días; vacío = sin límite; si "desde" es posterior a "hasta" se muestra un aviso en rojo y la lista queda vacía.
+- **Tarjetas de opción** (`Button variant="choice"`): crecen con su contenido (el alto y el relleno los fija la variante, no el tamaño). Dentro de una grilla tienen el mismo alto, con la misma estructura en todas (título truncado con `title`, datos secundarios y pie con etiqueta). Si son más de 10, se paginan como cualquier listado.
+- **Nombres accesibles únicos:** dos botones visibles no comparten el mismo nombre en una pantalla (la paginación usa "Página siguiente" y "Página anterior" para no confundirse con el "Siguiente" del asistente).
+- **Acciones que pueden fallar** (validar, cerrar caja, registrar pago): la regla vive en un helper `bloqueo*` que devuelve el motivo o `null`; la acción lanza el error y la pantalla lo muestra con `toast.error`, nunca falla en silencio.
+- **Datos de prueba:** las horas se escriben con `padStart(2, "0")` ("08:30", "12:30"; nunca "012:30").
 
 ### 10.3 Del prototipo a producción
 
@@ -1443,7 +1453,7 @@ Reglas: trabaja en una rama nueva, nunca en main (main se sincroniza con Lovable
 - [ ] Vista previa en Vercel funcionando.
 - [ ] Probado en celular (ancho 375 px) y en computadora.
 - [ ] Sin claves secretas en el repo.
-- [ ] Este documento actualizado si algo cambió.
+- [ ] Este documento actualizado si algo cambió: sección de la regla, registro de decisiones y convenciones de 10.2, en el mismo commit que el código.
 
 ---
 
@@ -1501,6 +1511,14 @@ Reglas: trabaja en una rama nueva, nunca en main (main se sincroniza con Lovable
 | 48 | Base técnica | Se mantiene la que generó Lovable: TanStack Start (React 19, Vite 8, SSR con Nitro), Tailwind 4 y shadcn/ui; no se migra a otro framework |
 | 49 | Cálculo del prototipo | Los helpers de `src/lib` (finance, pagos, creditos) y sus pruebas pasan a ser referencia para las pruebas de las `fn_*`; las pantallas no recalculan |
 | 50 | Despliegue | Vercel, cambiando el destino de Nitro (Lovable usa Cloudflare por defecto); se prueba con una vista previa desde la fase 1 |
+| 51 | Validar voucher | Solo si el crédito sigue vigente y el monto no supera la deuda actual; si no, se rechaza y se coordina la devolución con el cliente. Antes quedaba "aplicado" sin aplicar nada |
+| 52 | Cierre de caja | Uno por recuperador y día. Después de cerrar ya no registra efectivo ese día (sí vouchers); el efectivo restante lo cobra el prestamista |
+| 53 | Menú del prestamista | "Nuevo crédito" no es opción del menú: se abre desde Créditos, la ficha del cliente o Renovar; en el asistente queda marcado Créditos |
+| 54 | Nuevo crédito: elegir cliente | 10 clientes por página en tarjetas simétricas (iniciales, nombre, DNI, celular, negocio, clasificación); el elegido muestra ✓ y "Seleccionado: …" arriba |
+| 55 | Créditos: búsqueda | Por DNI o nombre del cliente (también código), sin importar tildes, junto a los filtros de estado y recuperador |
+| 56 | Morosidad: filtros | Solo créditos vigentes; búsqueda, días de atraso (1–7, 8–15, 16–30, 31–60, más de 60), clasificación del cliente y rango de fecha de vencimiento. El atraso es el de la cuota; la clasificación, la del cliente |
+| 57 | Reportes: filtro Estado | Clientes, Créditos, Cobranzas (abre en Aplicado) y Cierres de caja; Recaudación, Deudores y Utilidad no lo tienen. La exportación respeta el filtro y el PDF lo indica |
+| 58 | Documento maestro como guía | Todo cambio pedido o corrección encontrada se registra aquí (sección que corresponde + esta tabla + convenciones de 10.2) en el mismo commit que el código |
 
 ---
 

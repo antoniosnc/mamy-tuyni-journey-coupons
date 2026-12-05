@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { ClasBadge, Money } from "@/components/bits";
 import { ConfirmDialog, useGuardando } from "@/components/interaccion";
 import { ScheduleTable } from "@/components/schedule-table";
-import { cn } from "@/lib/utils";
+import { Paginacion, SinResultados, usePaginacion } from "@/components/paginacion";
+import { cn, coincideBusqueda } from "@/lib/utils";
 import { useDb, useSesion } from "@/lib/store";
 import { condicionesCredito, crearCredito, editarCredito, nombreCliente, previewSchedule } from "@/lib/actions";
 import { deudaRenovacion, minimoDesembolso } from "@/lib/creditos";
@@ -53,7 +54,8 @@ export function CreditWizard({ propuestoPor, onSaved, onCancel, clienteInicial, 
   const n = Number(nTxt);
   const nOk = !!p && Number.isInteger(n) && n >= p.minCuotas && n <= p.maxCuotas;
   const cliente = db.clientes.find((c) => c.id === clienteId);
-  const lista = clientesVisibles(db, sesion).filter((c) => c.activo && `${c.dni} ${c.nombres} ${c.apellidos} ${c.celular}`.toLowerCase().includes(q.toLowerCase()));
+  const lista = clientesVisibles(db, sesion).filter((c) => c.activo && (coincideBusqueda(q, c.dni, c.nombres, c.apellidos, c.celular) || coincideBusqueda(q, c.apellidos, c.nombres)));
+  const { visibles: clientesPagina, props: pagProps } = usePaginacion(lista, q);
 
   const cuotas = useMemo(
     () => (p && rango && nOk ? previewSchedule(db, { producto: p.id, monto, tea: rango.tea, nCuotas: n, modalidad, desembolso }) : []),
@@ -146,15 +148,32 @@ export function CreditWizard({ propuestoPor, onSaved, onCancel, clienteInicial, 
 
       {paso === 0 && !renovar && !editar && (
         <div className="space-y-3">
-          <div className="relative"><Search className="absolute top-3.5 left-3 size-4 text-muted-foreground" /><Input className="h-12 pl-9" placeholder="Buscar por DNI, nombre o celular" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {lista.map((c) => (
-              <Button variant="choice" key={c.id} className={opt(c.id === clienteId)} onClick={() => setClienteId(c.id)}>
-                <div className="flex flex-wrap items-start justify-between gap-2"><p className="truncate font-semibold">{nombreCliente(c)}</p><ClasBadge c={c.clasificacion} /></div>
-                <p className="text-sm text-muted-foreground">DNI {c.dni} · {c.negocio}</p>
-              </Button>
-            ))}
+          <div className="relative"><Search className="absolute top-3.5 left-3 size-4 text-muted-foreground" /><Input className="h-12 pl-9" placeholder="Buscar por DNI, nombre o celular" aria-label="Buscar cliente" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          {cliente && <p className="text-sm">Seleccionado: <span className="font-semibold">{nombreCliente(cliente)}</span> · DNI {cliente.dni}</p>}
+          {/* Tarjetas del mismo alto en dos columnas; 10 por página como el resto de listados */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {clientesPagina.map((c) => {
+              const sel = c.id === clienteId;
+              return (
+                <Button variant="choice" key={c.id} aria-pressed={sel} className={cn("h-full justify-start gap-2", opt(sel))} onClick={() => setClienteId(c.id)}>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className={cn("grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold", sel ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary")}>
+                      {sel ? <Check className="size-5" /> : `${c.nombres[0] ?? ""}${c.apellidos[0] ?? ""}`}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold" title={nombreCliente(c)}>{nombreCliente(c)}</p>
+                      <p className="truncate text-sm text-muted-foreground">DNI {c.dni} · Cel. {c.celular}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 border-t pt-2">
+                    <p className="min-w-0 truncate text-sm text-muted-foreground" title={c.negocio}>{c.negocio || "Sin negocio registrado"}</p>
+                    <ClasBadge c={c.clasificacion} />
+                  </div>
+                </Button>
+              );
+            })}
           </div>
+          {lista.length ? <Paginacion {...pagProps} /> : <SinResultados onLimpiar={q ? () => setQ("") : undefined} />}
         </div>
       )}
 

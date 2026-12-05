@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  LayoutDashboard, Users, FilePlus2, FileText, Inbox, UserCog, Receipt, AlertTriangle, Wallet, BarChart3, Settings,
+  LayoutDashboard, Users, FileText, Inbox, UserCog, Receipt, AlertTriangle, Wallet, BarChart3, Settings,
   MapPin, HandCoins, UserPlus, Send, PiggyBank, CreditCard, LogOut, Menu, Loader2, Repeat,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,6 @@ const NAV = {
     { to: "/p/clientes", label: "Clientes", icon: Users },
     { to: "/p/creditos", label: "Créditos", icon: FileText },
     { to: "/p/aprobacion", label: "Aprobación", icon: Inbox },
-    { to: "/p/nuevo-credito", label: "Nuevo crédito", icon: FilePlus2 },
     { to: "/p/asignacion", label: "Asignación", icon: UserCog },
     { to: "/p/pagos", label: "Pagos", icon: Receipt },
     { to: "/p/morosidad", label: "Morosidad", icon: AlertTriangle },
@@ -40,7 +39,9 @@ const ROL_LABEL = PERFIL_LABEL;
 
 function useActive() {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  return (to: string) => (to.length <= 2 ? path === to || path === to + "/" : path.startsWith(to));
+  // El asistente de Nuevo crédito vive dentro de Créditos: marca esa opción del menú
+  const ruta = path.startsWith("/p/nuevo-credito") ? "/p/creditos" : path;
+  return (to: string) => (to.length <= 2 ? ruta === to || ruta === to + "/" : ruta.startsWith(to));
 }
 
 export function Logo({ className }: { className?: string }) {
