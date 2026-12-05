@@ -498,7 +498,7 @@ Mobile-first. En celular, barra de navegación inferior; en computadora, menú l
 | Panel de control | Indicadores del día y del mes; alertas (créditos por aprobar, vouchers por validar, cierres abiertos) |
 | Clientes | Buscar por DNI, nombre o celular; ficha con datos, fotos, mapa, clasificación e historial de créditos |
 | Nuevo crédito | Cliente → producto y monto (un solo paso: combo de producto + monto con la TEA del tramo) → cuotas → modalidad → recuperador → vista previa del cronograma → guardar |
-| Créditos | Botón "Nuevo crédito" (el asistente solo se abre desde aquí, desde la ficha del cliente o al renovar; no es una opción del menú); lista con búsqueda por DNI o nombre del cliente (sin importar tildes ni mayúsculas) y filtros por estado y recuperador; acciones según estado: Ver, Editar y Anular (Por aprobar / Aprobado), Renovar (Vigente); detalle con cronograma, pagos, deuda a la fecha, historial de asignaciones |
+| Créditos | Botón "Nuevo crédito" (el asistente solo se abre desde aquí, desde la ficha del cliente o al renovar; no es una opción del menú); lista que abre solo con los créditos **Vigentes**, con búsqueda por DNI o nombre del cliente (sin importar tildes ni mayúsculas), filtros por estado y recuperador y rango de fecha de desembolso (desde y hasta, ambas incluidas; vacías = sin límite); columnas Código / producto, Cliente, Desembolso, Monto, Saldo, Recuperador, Estado y Acciones; "Limpiar filtros" vuelve a Vigentes; acciones según estado: Ver, Editar y Anular (Por aprobar / Aprobado), Renovar (Vigente); detalle con cronograma, pagos, deuda a la fecha, historial de asignaciones |
 | Renovar crédito | Monto a desembolsar (deuda actual + mínimo 30%) → producto y monto fijo → cuotas → modalidad → recuperador → vista previa → guardar |
 | Bandeja de aprobación | Créditos propuestos: aprobar (confirmando recuperador), ajustar o rechazar; luego registrar el desembolso |
 | Asignación de créditos | Ver 8.2 |
@@ -1519,6 +1519,7 @@ Reglas: trabaja en una rama nueva, nunca en main (main se sincroniza con Lovable
 | 56 | Morosidad: filtros | Solo créditos vigentes; búsqueda, días de atraso (1–7, 8–15, 16–30, 31–60, más de 60), clasificación del cliente y rango de fecha de vencimiento. El atraso es el de la cuota; la clasificación, la del cliente |
 | 57 | Reportes: filtro Estado | Clientes, Créditos, Cobranzas (abre en Aplicado) y Cierres de caja; Recaudación, Deudores y Utilidad no lo tienen. La exportación respeta el filtro y el PDF lo indica |
 | 58 | Documento maestro como guía | Todo cambio pedido o corrección encontrada se registra aquí (sección que corresponde + esta tabla + convenciones de 10.2) en el mismo commit que el código |
+| 59 | Créditos: vista inicial y desembolso | La lista abre con el estado Vigente (para ver otros, se elige el estado o "Todos los estados") y se filtra por rango de fecha de desembolso. Reglas en `filtrarCreditos` de `src/lib/creditos.ts`, con pruebas |
 
 ---
 

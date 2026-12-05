@@ -1,5 +1,6 @@
 import { deudaFecha, diffDays, round2, TODAY, type Cuota } from "./finance";
 import type { Credito, Db, Sesion } from "./types";
+import { coincideBusqueda } from "./utils";
 
 export const MOTIVOS_ANULACION = ["Cliente desistió", "Error de registro", "Otro"] as const;
 export const MSG_DESEMBOLSADO = "Un crédito desembolsado no se edita ni se anula";
@@ -50,3 +51,23 @@ export function deudaRenovacion(cuotas: Cuota[], tea: number, tasaMora: number, 
 }
 
 export const minimoDesembolso = (deuda: number, pct: number) => round2((deuda * pct) / 100);
+
+/** Filtros de la lista de Créditos. desde/hasta: fecha de desembolso (aaaa-mm-dd); vacío = sin límite. */
+export interface FiltroCreditos { q: string; estado: string; rec: string; desde: string; hasta: string }
+/** La lista abre con los créditos vigentes (decisión 59). */
+export const FILTRO_CREDITOS_INICIAL: FiltroCreditos = { q: "", estado: "vigente", rec: "todos", desde: "", hasta: "" };
+export const errorRangoFechas = (desde: string, hasta: string) => (desde && hasta && desde > hasta ? "La fecha de inicio no puede ser posterior a la fecha fin." : null);
+/** true si algún filtro difiere del inicial (para ofrecer "Limpiar filtros"). */
+export const filtrosCreditosCambiados = (f: FiltroCreditos) => (Object.keys(f) as (keyof FiltroCreditos)[]).some((k) => f[k].trim() !== FILTRO_CREDITOS_INICIAL[k]);
+
+export function filtrarCreditos(db: Db, f: FiltroCreditos): Credito[] {
+  return db.creditos.filter((c) => {
+    if (f.estado !== "todos" && c.estado !== f.estado) return false;
+    if (f.rec !== "todos" && (f.rec === "none" ? !!c.recuperadorId : c.recuperadorId !== f.rec)) return false;
+    if (f.desde && c.desembolso < f.desde) return false;
+    if (f.hasta && c.desembolso > f.hasta) return false;
+    const cl = db.clientes.find((x) => x.id === c.clienteId);
+    // Por DNI o nombre (en cualquier orden) o por código, sin importar tildes
+    return coincideBusqueda(f.q, cl?.dni, cl?.nombres, cl?.apellidos, c.id) || coincideBusqueda(f.q, cl?.apellidos, cl?.nombres);
+  }).sort((a, b) => b.creado.localeCompare(a.creado) || b.id.localeCompare(a.id));
+}
