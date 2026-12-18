@@ -9,9 +9,9 @@ export type FiltroUi = "fechas" | "estado" | "recuperador" | "clasificacion" | "
 /** Reportes del submenú Reportes, en el orden del menú. Cada uno tiene su ruta /p/reportes/$slug. */
 export const REPORTES = [
   { slug: "padron", titulo: "Padrón de clientes", fechas: "Fecha de desembolso", filtros: ["fechas"] },
-  { slug: "creditos", titulo: "Créditos", fechas: "Fecha de desembolso", filtros: ["fechas", "estado", "recuperador", "clasificacion"] },
-  { slug: "cobranzas", titulo: "Cobranzas", fechas: "Fecha de vencimiento", filtros: ["fechas", "atraso", "clasificacion"] },
-  { slug: "recaudacion", titulo: "Recaudación por recuperador", fechas: "Fecha de pago", filtros: ["fechas"] },
+  { slug: "creditos", titulo: "Padrón de créditos", fechas: "Fecha de desembolso", filtros: ["fechas", "estado", "recuperador", "clasificacion"] },
+  { slug: "cobranzas", titulo: "Padrón de cobranza", fechas: "Fecha de vencimiento", filtros: ["fechas", "atraso", "clasificacion"] },
+  { slug: "recaudacion", titulo: "Resumen de cobranza", fechas: "Fecha de pago", filtros: ["fechas"] },
   { slug: "utilidad", titulo: "Utilidad mensual", fechas: "", filtros: ["anio"] },
   { slug: "cierres", titulo: "Cierre de caja", fechas: "Fecha de cierre", filtros: ["fechas"] },
 ] as const satisfies readonly { slug: string; titulo: string; fechas: string; filtros: readonly FiltroUi[] }[];
@@ -98,6 +98,19 @@ export function datosReporte(db: Db, slug: SlugReporte, f: FiltroReporte = FILTR
   const pagos = db.pagos.filter((p) => p.estado === "aplicado" && p.fecha.startsWith(`${f.anio}-`));
   const meses = [...new Set(pagos.map((p) => p.fecha.slice(0, 7)))].sort().reverse();
   return { columnas: ["Mes", "Intereses (S/)", "Mora (S/)", "Comisiones (S/)", "Utilidad (S/)"], filas: meses.map((m) => { const ps = pagos.filter((p) => p.fecha.startsWith(m)); const i = round2(ps.reduce((s, p) => s + p.interes, 0)); const mora = round2(ps.reduce((s, p) => s + p.mora, 0)); const com = round2(ps.reduce((s, p) => s + (p.comision ?? 0), 0)); return [m, i, mora, com, round2(i + mora + com)]; }) };
+}
+
+export interface UtilidadMes { mes: string; etiqueta: string; intereses: number; mora: number; comisiones: number; utilidad: number }
+const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Dic"];
+
+/** Los 12 meses del año, de enero a diciembre (los meses sin cobros van en 0), para el gráfico de Utilidad mensual. Criterio de caja: pagos aplicados. */
+export function utilidadPorMes(db: Db, anio: string): UtilidadMes[] {
+  return MESES.map((etiqueta, i) => {
+    const mes = `${anio}-${String(i + 1).padStart(2, "0")}`;
+    const ps = db.pagos.filter((p) => p.estado === "aplicado" && p.fecha.startsWith(`${mes}-`));
+    const intereses = round2(ps.reduce((s, p) => s + p.interes, 0)); const mora = round2(ps.reduce((s, p) => s + p.mora, 0)); const comisiones = round2(ps.reduce((s, p) => s + (p.comision ?? 0), 0));
+    return { mes, etiqueta, intereses, mora, comisiones, utilidad: round2(intereses + mora + comisiones) };
+  });
 }
 
 /** Texto de los filtros aplicados, para el subtítulo del PDF. */

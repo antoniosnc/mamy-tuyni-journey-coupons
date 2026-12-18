@@ -15,4 +15,6 @@
 - [x] Paginación común en todos los listados, Top 10 en el panel y datos de prueba ampliados (35 clientes, 50 créditos).
 - [x] Créditos: lista con acciones, editar, anular, renovar con deuda actual y desembolso mínimo configurable.
 - [x] Módulo Pagos: registrar pago con reparto, historial con anulación y vouchers por validar.
-- [x] Reportes como menú desplegable con 6 submenús (Padrón de clientes, Créditos, Cobranzas, Recaudación por recuperador, Utilidad mensual y Cierre de caja), cada uno con sus filtros; se quita Deudores.
+- [x] Reportes como menú desplegable con 6 submenús (Padrón de clientes, Padrón de créditos, Padrón de cobranza, Resumen de cobranza, Utilidad mensual y Cierre de caja), cada uno con sus filtros; se quita Deudores.
+- [x] Reportes renombrados: Padrón de créditos, Padrón de cobranza y Resumen de cobranza.
+- [x] Utilidad mensual con gráfico de barras apiladas por mes sobre la tabla.

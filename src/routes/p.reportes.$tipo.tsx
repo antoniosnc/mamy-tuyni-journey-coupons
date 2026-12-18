@@ -1,5 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FileDown, Sheet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useDb } from "@/lib/store";
 import {
   aniosUtilidad, CLASIFICACIONES, datosReporte, describirFiltro, errorFiltroReporte, ESTADOS_CREDITO_REPORTE, exportarExcel, exportarPDF,
-  FILTRO_REPORTE_INICIAL, filtroReporteCambiado, REPORTES, reportePorSlug, tieneFiltro, type DefReporte, type FiltroReporte,
+  FILTRO_REPORTE_INICIAL, filtroReporteCambiado, REPORTES, reportePorSlug, tieneFiltro, utilidadPorMes, type DefReporte, type FiltroReporte,
 } from "@/lib/reportes";
 import { pageHead } from "@/lib/head";
+import { GraficoUtilidad } from "@/components/grafico-utilidad";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/p/reportes/$tipo")({
@@ -38,6 +39,9 @@ function Reporte({ r }: { r: DefReporte }) {
   const db = useDb();
   const [f, setF] = useState<FiltroReporte>(FILTRO_REPORTE_INICIAL);
   const [busy, setBusy] = useState(false);
+  // En celular, la fila de reportes se desplaza para mostrar el reporte abierto
+  const activo = useRef<HTMLAnchorElement>(null);
+  useEffect(() => { activo.current?.scrollIntoView({ block: "nearest", inline: "center" }); }, []);
   const set = (p: Partial<FiltroReporte>) => setF((x) => ({ ...x, ...p }));
   const datos = datosReporte(db, r.slug, f);
   const error = errorFiltroReporte(f);
@@ -61,7 +65,7 @@ function Reporte({ r }: { r: DefReporte }) {
     </>} />
     {/* En celular no hay menú lateral: los reportes se cambian desde esta fila */}
     <nav aria-label="Reportes" className="mb-4 flex gap-2 overflow-x-auto pb-2 md:hidden">
-      {REPORTES.map((x) => <Link key={x.slug} to="/p/reportes/$tipo" params={{ tipo: x.slug }} className={cn("shrink-0 rounded-md border px-3 py-2 text-sm font-medium", x.slug === r.slug ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{x.titulo}</Link>)}
+      {REPORTES.map((x) => <Link key={x.slug} ref={x.slug === r.slug ? activo : undefined} aria-current={x.slug === r.slug ? "page" : undefined} to="/p/reportes/$tipo" params={{ tipo: x.slug }} className={cn("shrink-0 rounded-md border px-3 py-2 text-sm font-medium", x.slug === r.slug ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{x.titulo}</Link>)}
     </nav>
     <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
       {tieneFiltro(r, "fechas") && fechas(r.slug)}
@@ -75,6 +79,8 @@ function Reporte({ r }: { r: DefReporte }) {
       {tieneFiltro(r, "clasificacion") && <div><label className={etiqueta} id="clas-reporte">Clasificación</label><Select value={f.clasificacion} onValueChange={(v) => set({ clasificacion: v as FiltroReporte["clasificacion"] })}><SelectTrigger className="h-11 sm:w-60" aria-labelledby="clas-reporte"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="todas">Todas las clasificaciones</SelectItem>{CLASIFICACIONES.map((c) => <SelectItem key={c} value={c}>{clasLabel(c)}</SelectItem>)}</SelectContent></Select></div>}
     </div>
     {error && <p className="mb-3 text-sm text-danger">{error}</p>}
+    {/* Utilidad mensual: gráfico de barras apiladas por mes; la tabla queda debajo con los montos */}
+    {r.slug === "utilidad" && <GraficoUtilidad meses={utilidadPorMes(db, f.anio)} anio={f.anio} />}
     <p className="mb-2 text-sm text-muted-foreground">{datos.filas.length} registros{r.slug === "padron" ? " · Estado actual" : r.slug === "cobranzas" ? " · Créditos vigentes" : ""}</p>
     <div className="overflow-x-auto rounded-lg border bg-card"><table className="min-w-[640px] w-full text-sm"><thead className="bg-muted/60 text-left text-xs text-muted-foreground"><tr>{datos.columnas.map((c) => <th className={cn("p-3", c.includes("S/") && "text-right")} key={c}>{c}</th>)}</tr></thead><tbody className="divide-y">{visibles.map((row, i) => <tr key={i}>{row.map((v, j) => {
       const dinero = typeof v === "number" && !!datos.columnas[j]?.includes("S/");

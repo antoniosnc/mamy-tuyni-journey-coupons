@@ -3,7 +3,7 @@ import { seedDb } from "@/lib/seed";
 import { diffDays, pendienteCuota, TODAY } from "@/lib/finance";
 import {
   aniosUtilidad, datosReporte, describirFiltro, errorFiltroReporte, FILTRO_REPORTE_INICIAL as F0, filtroReporteCambiado,
-  REPORTES, reportePorSlug, type FiltroReporte, type SlugReporte,
+  REPORTES, reportePorSlug, utilidadPorMes, type FiltroReporte, type SlugReporte,
 } from "@/lib/reportes";
 
 const db = seedDb();
@@ -16,7 +16,7 @@ const iso = (ddmmaaaa: unknown) => String(ddmmaaaa).split("/").reverse().join("-
 
 describe("submenú de reportes", () => {
   it("tiene los 6 reportes en orden y sin Deudores", () => {
-    expect(REPORTES.map((r) => r.titulo)).toEqual(["Padrón de clientes", "Créditos", "Cobranzas", "Recaudación por recuperador", "Utilidad mensual", "Cierre de caja"]);
+    expect(REPORTES.map((r) => r.titulo)).toEqual(["Padrón de clientes", "Padrón de créditos", "Padrón de cobranza", "Resumen de cobranza", "Utilidad mensual", "Cierre de caja"]);
     expect(reportePorSlug("deudores")).toBeUndefined();
   });
   it("cada reporte muestra solo sus filtros", () => {
@@ -53,7 +53,7 @@ describe("Padrón de clientes", () => {
   });
 });
 
-describe("Créditos", () => {
+describe("Padrón de créditos", () => {
   it("filtra por fecha de desembolso (ambos días incluidos)", () => {
     const desde = "2026-10-01", hasta = "2026-11-30";
     const fechas = col("creditos", { desde, hasta }, "Desembolso").map(iso);
@@ -71,7 +71,7 @@ describe("Créditos", () => {
   });
 });
 
-describe("Cobranzas", () => {
+describe("Padrón de cobranza", () => {
   const vigentes = db.creditos.filter((c) => c.estado === "vigente");
   const pendientes = vigentes.flatMap((c) => c.cuotas.filter((q) => pendienteCuota(q) > 0).map((q) => ({ c, q, atraso: Math.max(0, diffDays(q.fecha, TODAY)) })));
   it("lista las cuotas pendientes de créditos vigentes, vencidas o por vencer", () => {
@@ -93,8 +93,8 @@ describe("Cobranzas", () => {
   });
 });
 
-describe("Recaudación, Utilidad y Cierre de caja", () => {
-  it("Recaudación suma los pagos aplicados del rango de fecha de pago", () => {
+describe("Resumen de cobranza, Utilidad y Cierre de caja", () => {
+  it("Resumen de cobranza suma los pagos aplicados del rango de fecha de pago", () => {
     const total = (f: Partial<FiltroReporte>) => col("recaudacion", f, "Total (S/)").reduce<number>((s, v) => s + Number(v), 0);
     const aplicados = db.pagos.filter((p) => p.estado === "aplicado" && p.recuperadorId);
     expect(total({})).toBeCloseTo(aplicados.reduce((s, p) => s + p.monto, 0), 2);
@@ -106,6 +106,17 @@ describe("Recaudación, Utilidad y Cierre de caja", () => {
     expect(meses.length).toBeGreaterThan(0);
     expect(meses.every((m) => String(m).startsWith("2026-"))).toBe(true);
     expect(col("utilidad", { anio: "2019" }, "Mes")).toHaveLength(0);
+  });
+  it("el gráfico de Utilidad tiene los 12 meses y cuadra con la tabla", () => {
+    const meses = utilidadPorMes(db, "2026");
+    expect(meses.map((m) => m.mes)).toEqual(Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, "0")}`));
+    const tabla = datosReporte(db, "utilidad", { ...F0, anio: "2026" }).filas;
+    expect(tabla.length).toBeGreaterThan(0);
+    for (const fila of tabla) {
+      const m = meses.find((x) => x.mes === fila[0])!;
+      expect([m.intereses, m.mora, m.comisiones, m.utilidad]).toEqual(fila.slice(1));
+    }
+    expect(meses.filter((m) => !tabla.some((f) => f[0] === m.mes)).every((m) => m.utilidad === 0)).toBe(true);
   });
   it("Cierre de caja filtra por fecha del cierre", () => {
     const fechas = col("cierres", { desde: TODAY, hasta: TODAY }, "Fecha").map(iso);
