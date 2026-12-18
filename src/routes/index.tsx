@@ -15,9 +15,9 @@ export const Route = createFileRoute("/")({
 });
 
 const PRUEBA: { rol: Rol; usuario: string; nota: string }[] = [
-  { rol: "prestamista", usuario: "admin", nota: "Prestamista" },
+  { rol: "prestamista", usuario: "admin", nota: "Prestamista y Recuperador" },
   { rol: "recuperador", usuario: "jperez", nota: "Recuperador · Juan Pérez" },
-  { rol: "prestamista", usuario: "mquispe", nota: "Prestamista y Recuperador · María Quispe" },
+  { rol: "recuperador", usuario: "mquispe", nota: "Recuperador y Cliente · María Quispe" },
   { rol: "cliente", usuario: "45678912", nota: "Cliente · debe cambiar contraseña" },
   { rol: "recuperador", usuario: "lrojas", nota: "Recuperador desactivado" },
 ];

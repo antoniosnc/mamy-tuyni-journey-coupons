@@ -170,6 +170,8 @@ export function registrarPago(creditoId: string, monto: number, metodo: "efectiv
   const c = db.creditos.find((x) => x.id === creditoId);
   if (!c || c.estado !== "vigente") throw new Error("Solo se registran pagos de créditos vigentes");
   if (recId) validarRecuperadorCredito(db, recId, c.clienteId);
+  // Tras el cierre del día el efectivo ya no tendría a qué caja entrar
+  if (recId && metodo === "efectivo" && cierreDeHoy(db, recId)) throw new Error("Ya cerraste tu caja de hoy. Registra este pago como voucher o coordina con el prestamista.");
   const cond = condicionesCredito(db, c);
   const err = errorMonto(monto, estadoCuenta(c.cuotas, c.tea, cond.tasaMora, comisionPendiente(db, c, cond)).deudaTotal);
   if (err) throw new Error(err);
@@ -189,12 +191,26 @@ export function registrarPago(creditoId: string, monto: number, metodo: "efectiv
   return id;
 }
 
+/** null si el voucher se puede validar hoy; si no, el motivo. El crédito pudo cambiar desde que se registró el voucher. */
+export function bloqueoValidarVoucher(db: Db, p: Pago): string | null {
+  if (p.estado !== "por_validar") return "Este voucher ya fue revisado";
+  const c = db.creditos.find((x) => x.id === p.creditoId);
+  if (!c || c.estado !== "vigente") return `El crédito ${p.creditoId} ya no está vigente. Rechaza el voucher y coordina la devolución con el cliente.`;
+  const cond = condicionesCredito(db, c);
+  const err = errorMonto(p.monto, estadoCuenta(c.cuotas, c.tea, cond.tasaMora, comisionPendiente(db, c, cond)).deudaTotal);
+  return err ? `${err}. El crédito recibió otros pagos después de este voucher; recházalo y coordina con el cliente.` : null;
+}
+
 export function validarVoucher(id: string) {
+  const p = getDb().pagos.find((x) => x.id === id);
+  if (!p) throw new Error("Pago no encontrado");
+  const b = bloqueoValidarVoucher(getDb(), p);
+  if (b) throw new Error(b);
   update((d) => {
-    const p = d.pagos.find((x) => x.id === id);
-    if (!p) return;
-    p.estado = "aplicado";
-    aplicar(d, p);
+    const x = d.pagos.find((k) => k.id === id);
+    if (!x) return;
+    x.estado = "aplicado";
+    aplicar(d, x);
   });
 }
 
@@ -220,7 +236,11 @@ export function anularPago(id: string, motivo: string, por: string) {
 export const rechazarVoucher = (id: string, motivo: string) =>
   update((d) => { const p = d.pagos.find((x) => x.id === id); if (p) { p.estado = "rechazado"; p.motivoRechazo = motivo; } });
 
+/** Cierre de caja de hoy del recuperador, si ya lo hizo (cada recuperador cierra una vez al día). */
+export const cierreDeHoy = (db: Db, recId: string) => db.cierres.find((c) => c.recuperadorId === recId && c.fecha === TODAY);
+
 export function cerrarCaja(recId: string, entregado: number) {
+  if (cierreDeHoy(getDb(), recId)) throw new Error("Ya cerraste tu caja de hoy");
   update((d) => {
     const pagos = d.pagos.filter((p) => p.recuperadorId === recId && p.fecha === TODAY && p.metodo === "efectivo" && p.estado === "aplicado" && !p.cierreId);
     const id = `ci${Date.now()}`;

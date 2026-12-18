@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildSchedule, dueDates, saldoCredito } from "@/lib/finance";
 import { bloqueoAnularPago, errorMonto, estadoCuenta, montoVariasCuotas, repartirPago, ultimoAplicado } from "@/lib/pagos";
-import { anularPago, registrarPago } from "@/lib/actions";
+import { anularPago, bloqueoValidarVoucher, cerrarCaja, registrarPago, validarVoucher } from "@/lib/actions";
 import { getDb, reiniciarDemo } from "@/lib/store";
 import { seedDb } from "@/lib/seed";
 
@@ -82,5 +82,43 @@ describe("registro y anulación", () => {
   it("número de operación repetido se rechaza", () => {
     const op = getDb().pagos.find((p) => p.operacion)!.operacion!;
     expect(() => registrarPago("CR000000053", 10, "voucher", "data:x", null, { banco: "BCP", operacion: op, fechaOperacion: "2026-12-01" })).toThrow("Este número de operación ya fue registrado");
+  });
+  it("un voucher no se valida si el crédito se canceló mientras esperaba", () => {
+    const v = registrarPago("CR000000053", 50, "voucher", "data:x", null, { banco: "BCP", operacion: "OP-TEST-1", fechaOperacion: "2026-12-01" });
+    const c = getDb().creditos.find((x) => x.id === "CR000000053")!;
+    const cond = c.condiciones!;
+    registrarPago(c.id, estadoCuenta(c.cuotas, c.tea, cond.tasaMora).deudaTotal, "efectivo", null, null);
+    expect(getDb().creditos.find((x) => x.id === c.id)!.estado).toBe("cancelado");
+    expect(() => validarVoucher(v)).toThrow("ya no está vigente");
+    expect(getDb().pagos.find((p) => p.id === v)!.estado).toBe("por_validar");
+  });
+  it("un voucher no se valida si supera la deuda actual del crédito", () => {
+    const c = getDb().creditos.find((x) => x.id === "CR000000053")!;
+    const deuda = estadoCuenta(c.cuotas, c.tea, c.condiciones!.tasaMora).deudaTotal;
+    const v = registrarPago(c.id, deuda, "voucher", "data:x", null, { banco: "BCP", operacion: "OP-TEST-2", fechaOperacion: "2026-12-01" });
+    registrarPago(c.id, 100, "efectivo", null, null);
+    expect(() => validarVoucher(v)).toThrow("no puede ser mayor a la deuda total");
+    expect(bloqueoValidarVoucher(getDb(), getDb().pagos.find((p) => p.id === v)!)).not.toBeNull();
+  });
+  it("un voucher válido se aplica una sola vez", () => {
+    const v = registrarPago("CR000000053", 40, "voucher", "data:x", null, { banco: "BCP", operacion: "OP-TEST-3", fechaOperacion: "2026-12-01" });
+    validarVoucher(v);
+    expect(getDb().pagos.find((p) => p.id === v)!.estado).toBe("aplicado");
+    expect(() => validarVoucher(v)).toThrow("ya fue revisado");
+  });
+  it("cada recuperador cierra su caja una sola vez al día", () => {
+    const c = getDb().creditos.find((x) => x.estado === "vigente" && x.recuperadorId === "r1")!;
+    registrarPago(c.id, 10, "efectivo", null, "r1");
+    cerrarCaja("r1", 10);
+    expect(() => cerrarCaja("r1", 0)).toThrow("Ya cerraste tu caja de hoy");
+    expect(getDb().cierres.filter((k) => k.recuperadorId === "r1" && k.fecha === HOY).length).toBe(1);
+  });
+  it("tras cerrar la caja no se registra más efectivo ese día, pero sí vouchers", () => {
+    const c = getDb().creditos.find((x) => x.estado === "vigente" && x.recuperadorId === "r1")!;
+    registrarPago(c.id, 10, "efectivo", null, "r1");
+    cerrarCaja("r1", 10);
+    expect(() => registrarPago(c.id, 10, "efectivo", null, "r1")).toThrow("Ya cerraste tu caja de hoy");
+    expect(() => registrarPago(c.id, 10, "voucher", "data:x", "r1", { banco: "BCP", operacion: "OP-TEST-4", fechaOperacion: HOY })).not.toThrow();
+    expect(() => registrarPago(c.id, 10, "efectivo", null, null)).not.toThrow();
   });
 });

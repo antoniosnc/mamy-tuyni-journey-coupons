@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 import { Empty } from "@/components/bits";
+import { BarraInterna } from "@/components/interaccion";
 import { ClienteFicha } from "@/components/cliente-ficha";
 import { useDb, useSesion } from "@/lib/store";
 import { clientesVisibles } from "@/lib/demo-access";
@@ -16,7 +16,7 @@ function Ficha() {
   const c = clientesVisibles(useDb(), useSesion()).find((x) => x.id === id);
   return (
     <>
-      <Link to="/p/clientes" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"><ChevronLeft className="size-4" /> Clientes</Link>
+      <BarraInterna volver={{ to: "/p/clientes" }} migas={[{ label: "Clientes", link: { to: "/p/clientes" } }, { label: c ? `${c.apellidos}, ${c.nombres}` : "Cliente" }]} />
       {c ? <ClienteFicha c={c} perfil="p" /> : <Empty text="Cliente no disponible" />}
     </>
   );

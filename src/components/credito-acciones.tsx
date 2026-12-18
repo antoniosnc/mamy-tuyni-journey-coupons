@@ -66,7 +66,7 @@ export function CreditoAcciones({ c, perfil, ver = true, size = "sm" }: { c: Cre
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAbierto(false)}>Volver</Button>
+            <Button variant="outline" onClick={() => setAbierto(false)}>Cancelar</Button>
             <Button variant="destructive" disabled={!motivo || (motivo === "Otro" && !obs.trim())} onClick={anular}>Anular crédito</Button>
           </DialogFooter>
         </DialogContent>

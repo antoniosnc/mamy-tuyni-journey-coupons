@@ -1,8 +1,8 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  LayoutDashboard, Users, FilePlus2, FileText, Inbox, UserCog, Receipt, AlertTriangle, Wallet, BarChart3, Settings,
-  MapPin, HandCoins, UserPlus, Send, PiggyBank, CreditCard, LogOut, Menu, Loader2, Repeat,
+  LayoutDashboard, Users, FileText, Inbox, UserCog, Receipt, AlertTriangle, Wallet, BarChart3, Settings,
+  MapPin, HandCoins, UserPlus, Send, PiggyBank, CreditCard, LogOut, Menu, Loader2, Repeat, ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -11,6 +11,7 @@ import { setSesion, useDb, useListo, useSesion } from "@/lib/store";
 import type { Rol } from "@/lib/types";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { destino, PERFIL_LABEL, validarIngreso } from "@/lib/usuarios";
+import { REPORTES } from "@/lib/reportes";
 
 const NAV = {
   prestamista: [
@@ -18,7 +19,6 @@ const NAV = {
     { to: "/p/clientes", label: "Clientes", icon: Users },
     { to: "/p/creditos", label: "Créditos", icon: FileText },
     { to: "/p/aprobacion", label: "Aprobación", icon: Inbox },
-    { to: "/p/nuevo-credito", label: "Nuevo crédito", icon: FilePlus2 },
     { to: "/p/asignacion", label: "Asignación", icon: UserCog },
     { to: "/p/pagos", label: "Pagos", icon: Receipt },
     { to: "/p/morosidad", label: "Morosidad", icon: AlertTriangle },
@@ -38,9 +38,15 @@ const NAV = {
 
 const ROL_LABEL = PERFIL_LABEL;
 
+function useRuta() {
+  return useRouterState({ select: (s) => s.location.pathname });
+}
+
 function useActive() {
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  return (to: string) => (to.length <= 2 ? path === to || path === to + "/" : path.startsWith(to));
+  const path = useRuta();
+  // El asistente de Nuevo crédito vive dentro de Créditos: marca esa opción del menú
+  const ruta = path.startsWith("/p/nuevo-credito") ? "/p/creditos" : path;
+  return (to: string) => (to.length <= 2 ? ruta === to || ruta === to + "/" : ruta.startsWith(to));
 }
 
 export function Logo({ className }: { className?: string }) {
@@ -49,6 +55,30 @@ export function Logo({ className }: { className?: string }) {
       <img src="/favicon.svg" alt="" className="size-8" />
       MamyTuyni
     </span>
+  );
+}
+
+/** Grupo desplegable "Reportes" del menú lateral: un submenú por reporte. Abre solo si se está en un reporte. */
+function GrupoReportes({ activo }: { activo: boolean }) {
+  const ruta = useRuta();
+  const [abierto, setAbierto] = useState(activo);
+  useEffect(() => { if (activo) setAbierto(true); }, [activo]);
+  return (
+    <div>
+      <button type="button" aria-expanded={abierto} aria-controls="submenu-reportes" onClick={() => setAbierto((x) => !x)} className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-sidebar-accent", activo && "text-sidebar-primary")}>
+        <BarChart3 className="size-4" /> Reportes
+        <ChevronDown className={cn("ml-auto size-4 transition-transform", abierto && "rotate-180")} />
+      </button>
+      {abierto && (
+        <div id="submenu-reportes" className="mt-0.5 ml-5 space-y-0.5 border-l border-sidebar-border pl-2">
+          {REPORTES.map((r) => (
+            <Link key={r.slug} to="/p/reportes/$tipo" params={{ tipo: r.slug }} className={cn("block rounded-lg px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent", ruta.replace(/\/$/, "") === `/p/reportes/${r.slug}` && "bg-sidebar-accent font-medium text-sidebar-primary")}>
+              {r.titulo}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -63,13 +93,15 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
 
   const cliente = rol === "cliente" ? db.clientes.find((c) => c.id === sesion?.id) : undefined;
   const recuperador = db.recuperadores.find((r) => r.id === sesion?.id);
-  const ok = listo && sesion?.rol === rol && (rol !== "cliente" || !!cliente?.claveCambiada) && (rol !== "recuperador" || !!recuperador?.activo);
+  const usuario = db.usuarios.find((u) => u.id === sesion?.usuarioId);
+  const requiereClave = !!usuario?.debeCambiarClave || (rol === "cliente" && !!cliente && !cliente.claveCambiada);
+  const ok = listo && sesion?.rol === rol && !!usuario?.activo && !requiereClave && (rol !== "recuperador" || !!recuperador?.activo);
   useEffect(() => {
     if (!listo) return;
     if (sesion && sesion.rol !== rol) void nav({ to: destino(sesion.rol) });
-    else if (!sesion || (rol === "recuperador" && !recuperador?.activo)) void nav({ to: "/" });
-    else if (rol === "cliente" && cliente && !cliente.claveCambiada) void nav({ to: "/cambiar-clave" });
-  }, [listo, sesion, rol, cliente, recuperador, nav]);
+    else if (!sesion || !usuario?.activo || (rol === "recuperador" && !recuperador?.activo)) void nav({ to: "/" });
+    else if (requiereClave) void nav({ to: "/cambiar-clave" });
+  }, [listo, sesion, rol, usuario, requiereClave, recuperador, nav]);
 
   if (!ok) {
     return (
@@ -79,12 +111,11 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
     );
   }
   const nombre =
-    rol === "prestamista" ? (db.usuarios.find((u) => u.id === sesion.usuarioId)?.nombre ?? "Prestamista") : rol === "recuperador" ? db.recuperadores.find((r) => r.id === sesion.id)?.nombre : cliente ? `${cliente.nombres.split(" ")[0]} ${cliente.apellidos.split(" ")[0]}` : "";
+    rol === "prestamista" ? (usuario?.nombre ?? "Prestamista") : rol === "recuperador" ? recuperador?.nombre : cliente ? `${cliente.nombres.split(" ")[0]} ${cliente.apellidos.split(" ")[0]}` : "";
   const salir = () => {
     setSesion(null);
     void nav({ to: "/" });
   };
-  const usuario = db.usuarios.find((u) => u.id === sesion.usuarioId);
   const otros = (usuario?.perfiles ?? []).filter((p) => p !== rol);
   const cambiar = (p: Rol) => {
     if (!usuario) return;
@@ -110,7 +141,7 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
       <aside className="no-print sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
         <div className="px-5 py-5"><Logo className="text-lg text-sidebar-accent-foreground" /></div>
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-3">
-          {items.map((it) => (
+          {items.map((it) => it.to === "/p/reportes" ? <GrupoReportes key={it.to} activo={active(it.to)} /> : (
             <Link key={it.to} to={it.to} className={cn("flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-sidebar-accent", active(it.to) && "bg-sidebar-accent text-sidebar-primary")}>
               <it.icon className="size-4" /> {it.label}
             </Link>

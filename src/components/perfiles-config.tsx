@@ -116,7 +116,7 @@ export function PerfilesConfig() {
             {seleccionado && <div className="space-y-2 text-sm"><p>Perfil principal: <strong>{seleccionado.perfiles[0] ? PERFIL_LABEL[seleccionado.perfiles[0]] : "—"}</strong></p><p>Adicionales: {seleccionado.perfiles.slice(1).map((p) => PERFIL_LABEL[p]).join(", ") || "Ninguno"}</p></div>}
           </>}
           {ayuda}
-          <DialogFooter><Button variant="outline" onClick={() => { setAsignando(false); setQuitando(null); }}>Cancelar</Button><Button disabled={!!bloqueo || (asignando && !elegido)} onClick={confirmar}>{asignando ? <UserPlus /> : <UserMinus />}{asignando ? "Confirmar asignación" : "Confirmar retiro"}</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => { setAsignando(false); setQuitando(null); }}>Cancelar</Button><Button variant={asignando ? "default" : "destructive"} disabled={!!bloqueo || (asignando && !elegido)} onClick={confirmar}>{asignando ? <UserPlus /> : <UserMinus />}{asignando ? "Confirmar asignación" : "Quitar perfil"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

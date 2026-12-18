@@ -84,7 +84,7 @@ export function dueDates(
     let d = base;
     if (modalidad === "sin_domingos") {
       while (isSunday(d) || feriados.includes(d)) d = addDays(d, 1);
-      if (periodo === 1) base = d;
+      base = d;
     }
     out.push(d);
   }
@@ -102,7 +102,7 @@ export function buildSchedule(monto: number, tea: number, desembolso: string, fe
     prev = fecha;
     const interes = round2(saldo * (Math.pow(1 + i, dias) - 1));
     const last = idx === fechas.length - 1;
-    const capital = last ? round2(saldo) : round2(fija - interes);
+    const capital = last ? round2(saldo) : Math.min(round2(saldo), Math.max(0, round2(fija - interes)));
     const cuota = last ? round2(saldo + interes) : fija;
     const row: Cuota = { n: idx + 1, fecha, dias, saldo: round2(saldo), capital, interes, cuota, pagado: 0 };
     saldo = round2(saldo - capital);
@@ -123,11 +123,18 @@ export function pendienteCuota(c: Cuota): number {
   return round2(Math.max(0, c.cuota - c.pagado));
 }
 
-/** Mora: tasa diaria (decimal) sobre lo pendiente de la cuota por cada día de atraso. */
+/** Capital pendiente de una cuota (asumiendo prelación interés → capital en `pagado`). */
+export function capitalPendienteCuota(c: Cuota): number {
+  const intPag = Math.min(c.pagado, c.interes);
+  const capPag = Math.max(0, c.pagado - intPag);
+  return round2(Math.max(0, c.capital - capPag));
+}
+
+/** Mora: tasa diaria (decimal) sobre el capital pendiente de la cuota por cada día de atraso. */
 export function moraCuota(c: Cuota, tasaMoraDiaria: number, today = TODAY): number {
   const dias = diffDays(c.fecha, today);
   if (dias <= 0) return 0;
-  return round2(Math.max(0, pendienteCuota(c) * tasaMoraDiaria * dias - (c.moraPagada ?? 0)));
+  return round2(Math.max(0, capitalPendienteCuota(c) * tasaMoraDiaria * dias - (c.moraPagada ?? 0)));
 }
 
 export function saldoCredito(cuotas: Cuota[]): number {

@@ -25,6 +25,8 @@ const buttonVariants = cva(
         icon: "h-9 w-9",
       },
     },
+    // Las tarjetas de opción crecen con su contenido: anulan el alto y relleno del tamaño
+    compoundVariants: [{ variant: "choice", class: "h-auto p-4" }],
     defaultVariants: {
       variant: "default",
       size: "default",

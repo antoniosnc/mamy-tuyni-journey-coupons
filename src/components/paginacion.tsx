@@ -27,11 +27,11 @@ export function Paginacion({ total, pagina, vistos, irA, verMas }: { total: numb
         <p className="text-sm text-muted-foreground">{textoRango(total, pagina)}</p>
         {paginas > 1 && (
           <nav aria-label="Paginación" className="flex items-center gap-1">
-            <Button variant="outline" size="sm" disabled={pagina === 1} onClick={() => irA(pagina - 1)}><ChevronLeft /> Anterior</Button>
+            <Button variant="outline" size="sm" aria-label="Página anterior" disabled={pagina === 1} onClick={() => irA(pagina - 1)}><ChevronLeft /> Anterior</Button>
             {numerosPagina(pagina, paginas).map((n, i) => n === "…" ? <span key={`e${i}`} className="px-2 text-sm text-muted-foreground">…</span> : (
               <Button key={n} size="sm" variant={n === pagina ? "default" : "outline"} aria-current={n === pagina ? "page" : undefined} aria-label={`Página ${n}`} onClick={() => irA(n)}>{n}</Button>
             ))}
-            <Button variant="outline" size="sm" disabled={pagina === paginas} onClick={() => irA(pagina + 1)}>Siguiente <ChevronRight /></Button>
+            <Button variant="outline" size="sm" aria-label="Página siguiente" disabled={pagina === paginas} onClick={() => irA(pagina + 1)}>Siguiente <ChevronRight /></Button>
           </nav>
         )}
       </div>
