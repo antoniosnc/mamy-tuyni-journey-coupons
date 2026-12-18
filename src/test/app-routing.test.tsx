@@ -14,4 +14,11 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("cada reporte tiene su ruta bajo /p/reportes", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/p/reportes/cobranzas").at(-1)?.routeId).toBe("/p/reportes/$tipo");
+    expect(router.matchRoutes("/p/reportes").at(-1)?.routeId).toBe("/p/reportes/");
+  });
 });

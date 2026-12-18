@@ -506,7 +506,7 @@ Mobile-first. En celular, barra de navegación inferior; en computadora, menú l
 | Pagos | Pestañas: Registrar pago (crédito → estado de cuenta → cuánto va a pagar con atajos → vista previa del reparto → efectivo o voucher → confirmar → recibo), Historial (todos los pagos, filtros, ver, recibo, anular el último pago) y Vouchers por validar |
 | Morosidad | Cuotas vencidas de créditos vigentes (los demás estados no aparecen): días de atraso, monto, mora, recuperador y clasificación. Búsqueda por cliente, DNI, crédito o recuperador; filtros por días de atraso (1–7, 8–15, 16–30, 31–60, más de 60), por clasificación y por fecha de vencimiento de la cuota (desde y hasta, ambas incluidas; vacías = sin límite). Los totales siguen a los filtros |
 | Cierres de caja | Cierres del día por recuperador, confirmar lo recibido, faltantes pendientes |
-| Reportes | Sección 9. Además del rango de fechas, filtro de Estado en Clientes (activos o inactivos), Créditos (estados del crédito), Cobranzas (aplicado, pendiente de validación, rechazado o anulado; abre en Aplicado) y Cierres de caja (abiertos o confirmados). Recaudación, Deudores y Utilidad no tienen filtro: siempre usan pagos aplicados o créditos vigentes. La exportación respeta el filtro |
+| Reportes | Grupo desplegable del menú con un submenú por reporte: Padrón de clientes, Créditos, Cobranzas, Recaudación por recuperador, Utilidad mensual y Cierre de caja (sección 9.2). Cada reporte tiene sus propios filtros y la exportación los respeta |
 | Configuración | Pestañas Negocio, Productos (con tarifario), Feriados, Usuarios y Perfiles (ver 8.6) |
 
 ### 8.2 Asignación de créditos a recuperadores (prestamista)
@@ -578,7 +578,7 @@ Las reglas de alta, edición y desactivación están en la sección 5.12; las de
 
 ## 9. Reportes, cuponera, WhatsApp y panel de control
 
-Todos los reportes se filtran por rango de fechas (y por recuperador cuando aplica) y se exportan a PDF y Excel.
+Reportes es un grupo desplegable del menú del Prestamista; cada reporte es un submenú con su propia pantalla. Todos se exportan a PDF y Excel con los registros filtrados, y el PDF indica los filtros aplicados.
 
 ### 9.1 Panel de control (prestamista)
 
@@ -596,17 +596,16 @@ Todos los reportes se filtran por rango de fechas (y por recuperador cuando apli
 
 ### 9.2 Reportes
 
-| Reporte | Contenido |
-| --- | --- |
-| Clientes | Datos, clasificación, recuperadores de sus créditos, créditos activos |
-| Créditos | Desembolsos del periodo: código, cliente, producto, capital, TEA, cuotas, estado, recuperador |
-| Cobranzas | Pagos del periodo con su reparto en capital, interés, mora y comisión |
-| Recaudación por recuperador | Cobrado frente a programado, número de pagos, faltantes de caja |
-| Deudores / morosos | Cliente, crédito, cuotas vencidas, días de atraso, monto y mora, clasificación |
-| Utilidad mensual | Interés, mora y comisiones cobrados por mes |
-| Cierres de caja | Sistema frente a entregado, faltantes y su regularización |
+| Reporte (submenú) | Filtros | Contenido |
+| --- | --- | --- |
+| Padrón de clientes | Fecha de desembolso desde y hasta. Con rango, solo clientes con al menos un crédito desembolsado en él; sin rango, todos (también los que no tienen créditos) | DNI, cliente, celular, negocio, clasificación y estado actual |
+| Créditos | Fecha de desembolso desde y hasta, estado del crédito, recuperador (incluye "Sin asignar") y clasificación del cliente | Código, cliente, desembolso, monto, saldo, estado, recuperador y clasificación |
+| Cobranzas | Solo créditos vigentes. Fecha de vencimiento desde y hasta, días de atraso desde y hasta (números enteros) y clasificación | Una fila por cuota pendiente, vencida o por vencer: vencimiento, cliente, crédito, cuota, días de atraso (0 si aún no vence), monto por cobrar, mora, recuperador y clasificación. Reemplaza al antiguo reporte Deudores |
+| Recaudación por recuperador | Fecha de pago desde y hasta | Por recuperador: número de pagos aplicados, efectivo, voucher y total |
+| Utilidad mensual | Año (los años con pagos aplicados y el actual; abre en el año actual) | Por mes del año elegido: intereses, mora, comisiones y utilidad cobrados (criterio de caja) |
+| Cierre de caja | Fecha del cierre desde y hasta | Fecha, recuperador, sistema, entregado, faltante y estado |
 
-Filtros comunes: rango de fechas y, en Clientes, Créditos, Cobranzas y Cierres de caja, un filtro de Estado (decisión 57).
+Reglas comunes de los filtros: "desde" y "hasta" incluyen ambos días y vacío = sin límite (todos abren sin fechas); si "desde" es posterior a "hasta", o los días de atraso no son enteros desde 0 o están invertidos, se muestra un aviso en rojo, el reporte queda vacío y no se puede exportar. Al cambiar de reporte, los filtros vuelven a su valor inicial (decisión 60).
 
 ### 9.3 Cuponera
 
@@ -674,6 +673,8 @@ GitHub: repositorio único compartido por Lovable y Antigravity
 - **Store de demostración:** `src/lib/store.ts` y `src/lib/seed.ts` (35 clientes, 50 créditos), guardado en el navegador. Para que la primera carga del servidor (SSR) coincida con la del navegador, el store parte de una copia fija del servidor.
 - **Listados:** todos usan `usePaginacion`, `Paginacion` y `SinResultados` de `src/components/paginacion.tsx`.
 - **Exportaciones:** el PDF y el Excel se cargan solo cuando se usan, para que la navegación inicial sea liviana.
+- **Reportes:** un solo catálogo `REPORTES` en `src/lib/reportes.ts` (slug, título, etiqueta de fechas y filtros de cada reporte) alimenta el submenú del menú lateral, la fila de reportes en celular y la ruta `p.reportes.$tipo.tsx`; `p.reportes.index.tsx` y un slug desconocido llevan al primer reporte. Filas, validación de filtros y texto del PDF van en `datosReporte`, `errorFiltroReporte` y `describirFiltro`, con pruebas en `src/test/reportes.test.ts`. Para agregar un reporte basta con una entrada en el catálogo y su rama en `datosReporte`.
+- **Grupos del menú:** una opción con submenús (hoy solo Reportes) se despliega en el menú lateral y abre sola cuando se está en una de sus pantallas. En celular la opción del menú "Más" abre la primera pantalla del grupo, y las demás se eligen desde una fila de botones arriba de la pantalla.
 - **Búsquedas:** usan `coincideBusqueda` de `src/lib/utils.ts`, que ignora tildes, mayúsculas y espacios repetidos ("huaman" encuentra "Huamán"). Si se busca por nombre, se acepta nombre + apellido y apellido + nombre.
 - **Filtros de listados:** buscador con ícono a la izquierda y combos de filtro en la misma fila (dos columnas en celular). El texto de "Todos los …" debe verse completo. "Limpiar filtros" (en `SinResultados`) devuelve todos los filtros, incluida la búsqueda y las fechas, a su valor inicial. Los totales de la pantalla siguen a los filtros. Las reglas de filtrado van en un helper puro con pruebas (ejemplo: `src/lib/morosidad.ts`).
 - **Rangos de fechas:** "desde" y "hasta" incluyen ambos días; vacío = sin límite; si "desde" es posterior a "hasta" se muestra un aviso en rojo y la lista queda vacía.
@@ -802,7 +803,7 @@ Crea una web app llamada "MamyTuyni" para gestionar microcréditos y cobranzas d
 7. Vouchers por validar: imagen del voucher junto a los datos del pago, con Validar y Rechazar con motivo.
 8. Morosidad: cuotas vencidas con cliente, crédito, días de atraso, monto, mora, recuperador y clasificación.
 9. Cierres de caja: por recuperador y día, efectivo según el sistema, monto entregado y faltante; botón Confirmar recepción; los faltantes quedan como deuda del recuperador.
-10. Reportes: rango de fechas y pestañas Clientes, Créditos, Cobranzas, Recaudación por recuperador, Deudores, Utilidad mensual y Cierres de caja, con botones "Exportar PDF" y "Exportar Excel".
+10. Reportes: menú desplegable con los submenús Padrón de clientes, Créditos, Cobranzas, Recaudación por recuperador, Utilidad mensual y Cierre de caja, cada uno con sus filtros (sección 9.2) y botones "Exportar PDF" y "Exportar Excel".
 11. Configuración: pestañas Negocio, Productos, Feriados, Usuarios y Perfiles.
 
 ## Páginas del RECUPERADOR
@@ -1386,7 +1387,7 @@ Agrega las salidas y el portal del cliente a MamyTuyni.
 
 Cuponera en PDF A4 con líneas de corte: cada cupón muestra nombre del negocio, código de cupón, deudor, número de cuota, fecha de vencimiento y monto. Recibo de pago con los mismos datos más fecha de pago, monto pagado y saldo, como imagen PNG y PDF. Botón "Enviar por WhatsApp" que comparte la imagen con la API de compartir del navegador y abre wa.me/51<celular> con un mensaje listo.
 
-Panel de control: cobranza del día frente a lo programado, cartera activa, cuotas vencidas, monto pendiente de cobro, cartera por clasificación, utilidad del mes (interés + mora + comisiones cobrados), pendientes y los Top 10 con más atraso y con saldos más altos. Reportes por rango de fechas exportables a PDF y Excel: clientes, créditos, cobranzas, recaudación por recuperador, deudores, utilidad mensual y cierres de caja.
+Panel de control: cobranza del día frente a lo programado, cartera activa, cuotas vencidas, monto pendiente de cobro, cartera por clasificación, utilidad del mes (interés + mora + comisiones cobrados), pendientes y los Top 10 con más atraso y con saldos más altos. Reportes exportables a PDF y Excel, en un menú desplegable con un submenú por reporte y los filtros de la sección 9.2: padrón de clientes, créditos, cobranzas (cuotas por cobrar de créditos vigentes), recaudación por recuperador, utilidad mensual y cierre de caja.
 
 Portal del cliente: ingreso con DNI y contraseña temporal (enviada por WhatsApp desde la ficha), cambio obligatorio en el primer ingreso, y vista de solo lectura de sus créditos, cronograma, saldo, próximas cuotas e historial.
 
@@ -1517,9 +1518,10 @@ Reglas: trabaja en una rama nueva, nunca en main (main se sincroniza con Lovable
 | 54 | Nuevo crédito: elegir cliente | 10 clientes por página en tarjetas simétricas (iniciales, nombre, DNI, celular, negocio, clasificación); el elegido muestra ✓ y "Seleccionado: …" arriba |
 | 55 | Créditos: búsqueda | Por DNI o nombre del cliente (también código), sin importar tildes, junto a los filtros de estado y recuperador |
 | 56 | Morosidad: filtros | Solo créditos vigentes; búsqueda, días de atraso (1–7, 8–15, 16–30, 31–60, más de 60), clasificación del cliente y rango de fecha de vencimiento. El atraso es el de la cuota; la clasificación, la del cliente |
-| 57 | Reportes: filtro Estado | Clientes, Créditos, Cobranzas (abre en Aplicado) y Cierres de caja; Recaudación, Deudores y Utilidad no lo tienen. La exportación respeta el filtro y el PDF lo indica |
+| 57 | Reportes: filtro Estado | Clientes, Créditos, Cobranzas (abre en Aplicado) y Cierres de caja; Recaudación, Deudores y Utilidad no lo tienen. La exportación respeta el filtro y el PDF lo indica. **Reemplazada por la decisión 60** |
 | 58 | Documento maestro como guía | Todo cambio pedido o corrección encontrada se registra aquí (sección que corresponde + esta tabla + convenciones de 10.2) en el mismo commit que el código |
 | 59 | Créditos: vista inicial y desembolso | La lista abre con el estado Vigente (para ver otros, se elige el estado o "Todos los estados") y se filtra por rango de fecha de desembolso. Reglas en `filtrarCreditos` de `src/lib/creditos.ts`, con pruebas |
+| 60 | Reportes como menú desplegable | Reportes pasa a ser un grupo del menú con 6 submenús, cada uno con su ruta y sus filtros (sección 9.2). Clientes se llama Padrón de clientes y filtra por fecha de desembolso; Créditos filtra por fecha de desembolso (antes, por fecha de creación), estado, recuperador y clasificación; Cobranzas lista cuotas por cobrar de créditos vigentes con filtros de vencimiento, días de atraso y clasificación (antes listaba pagos); Recaudación y Cierre de caja filtran por fecha de pago y de cierre; Utilidad mensual filtra por año. Se quita Deudores, que cubre Cobranzas, y el filtro Estado de Padrón y Cierre de caja |
 
 ---
 
