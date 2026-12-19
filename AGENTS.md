@@ -33,6 +33,14 @@ use the editor.
 
 Lee `docs/MASTER.md` antes de cambiar código. Es el documento maestro: reglas de negocio, motor de cálculo, modelo de datos, pantallas, plan por fases y decisiones. Si una regla cambia, se actualiza ahí primero, luego las pruebas y luego el código.
 
+## Bitácora entre laptops
+
+El proyecto se trabaja desde dos laptops y `docs/AVANCE.md` las coordina.
+
+- Al empezar: haz `git fetch`, comprueba que la rama esté al día con GitHub y lee "Estado actual" y la última sesión de `docs/AVANCE.md`. Si hay commits sin traer, avisa antes de cambiar código.
+- Al terminar una tarea: actualiza "Estado actual" y la sesión del día (hecho, verificado, pendiente), en el mismo commit que el código. Anota solo lo que ocurrió; nunca claves ni datos reales de clientes.
+- Recuerda al usuario hacer `git push` antes de cambiar de laptop.
+
 ## Base de datos y desarrollo (decisiones 46 y 47 de docs/MASTER.md)
 
 Este proyecto **no** usa la base de datos de Lovable (Lovable Cloud). Usa un proyecto propio de Supabase. La carpeta `supabase/` (migraciones, seed y pruebas pgTAP) se escribe desde Antigravity con la CLI de Supabase. La regla "Database" del bloque de Lovable solo aplicaría si se activara Lovable Cloud.

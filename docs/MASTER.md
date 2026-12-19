@@ -709,6 +709,7 @@ mamy-tuyni-journey-coupons/
 ├─ roadmap.md                 # avance del prototipo (lo mantiene Lovable)
 ├─ docs/
 │  ├─ MASTER.md               # este documento
+│  ├─ AVANCE.md               # bitácora entre laptops: estado actual y sesiones
 │  └─ excel/                  # Calculo de interes.xlsx, Tarifario.xlsx (por subir)
 ├─ supabase/                  # nuevo en la fase 1
 │  ├─ migrations/             # SQL versionado: tablas, RLS, funciones, cron

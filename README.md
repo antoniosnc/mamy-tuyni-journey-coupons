@@ -10,6 +10,7 @@ Aplicación web responsive (mobile-first) para gestionar microcréditos de un so
 ## Documentación
 
 - [docs/MASTER.md](docs/MASTER.md): documento maestro, la fuente única de verdad (reglas de negocio, motor de cálculo, modelo de datos, pantallas, plan por fases y decisiones).
+- [docs/AVANCE.md](docs/AVANCE.md): bitácora para continuar entre laptops: dónde quedó el trabajo y qué sigue.
 - [AGENTS.md](AGENTS.md): reglas para cualquier IA que trabaje en el código.
 
 ## Base técnica
